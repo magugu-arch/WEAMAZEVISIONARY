@@ -15,7 +15,7 @@ import { resolve } from 'node:path';
  *    pixel under each line of text must still give ≥ 4.5:1.
  */
 const OFFLINE = pathToFileURL(resolve('dist/client/downloads/weamaze-visionary.html')).href;
-const ROUTES = ['/', '/services', '/services/ai-creative-studio', '/work/digitfms-nothing-moves-unseen', '/work/miss-rhee-beauty-the-space-of-restoration', '/work/my-backyard', '/approach', '/studio', '/insights', '/insights/before-you-brief-a-creative-technology-studio'];
+const ROUTES = ['/', '/work', '/work/if-bugs-were-men', '/services', '/services/ai-creative-studio', '/work/digitfms-nothing-moves-unseen', '/work/miss-rhee-beauty-the-space-of-restoration', '/work/my-backyard', '/approach', '/studio', '/insights', '/insights/before-you-brief-a-creative-technology-studio'];
 const WIDTHS = [390, 768, 1024, 1280, 1440];
 
 async function textOverGraphics(page: Page) {

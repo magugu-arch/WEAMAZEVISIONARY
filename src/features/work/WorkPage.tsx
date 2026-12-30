@@ -13,8 +13,11 @@ import { cn } from '@/lib/cn';
 import { CtaBand } from '../shared/CtaBand';
 import { ProjectCard } from '../shared/ProjectCard';
 import { PageHeader } from '../shared/PageHeader';
+import { FilmFeature } from './FilmFeature';
 
 const STATUSES = Object.keys(STATUS_LABELS) as ProjectStatus[];
+/** The short film that opens the page. It joins the list as a card only when a filter is on. */
+const feature = publishedProjects.find((p) => p.release && p.film);
 
 /** Work index with keyboard-accessible filters, URL state, announced counts and an empty state (V11.03). */
 export default function WorkPage() {
@@ -25,6 +28,8 @@ export default function WorkPage() {
     () => publishedProjects.filter((p) => (!service || p.services.includes(service as never)) && (!status || p.status === status)),
     [service, status],
   );
+  const filtered = Boolean(service || status);
+  const cards = filtered ? results : results.filter((p) => p !== feature);
   const servicesWithWork = publishedServices.filter((s) => publishedProjects.some((p) => p.services.includes(s.slug)));
   const set = (key: 'service' | 'status', value: string | null) => {
     const next = new URLSearchParams(params);
@@ -49,6 +54,7 @@ export default function WorkPage() {
         title="Selected work"
         intro="Every project is labelled so you know exactly what you are looking at: client work published with permission, a concept created by the studio, or a demonstration of how we would approach a type of work."
       />
+      {feature ? <FilmFeature project={feature} /> : null}
       <Section spacing="tight" className="pt-0 md:pt-0">
         <Container>
           <div className="border-y border-rule py-6" role="group" aria-labelledby="filter-title">
@@ -82,9 +88,9 @@ export default function WorkPage() {
             </div>
             <div className="mt-6 flex items-center justify-between gap-4">
               <p className="t-meta text-2" aria-live="polite" aria-atomic="true">
-                Showing {results.length} of {publishedProjects.length} {publishedProjects.length === 1 ? 'project' : 'projects'}
+                Showing {results.length} of {publishedProjects.length} {publishedProjects.length === 1 ? 'project' : 'projects'}{feature && !filtered ? ', including the film above' : ''}
               </p>
-              {service || status ? (
+              {filtered ? (
                 <button type="button" onClick={reset} className="t-small inline-flex min-h-11 items-center gap-2 underline-offset-4 hover:underline">
                   <Icon as={RotateCcw} size={16} /> Clear filters
                 </button>
@@ -94,7 +100,7 @@ export default function WorkPage() {
 
           {results.length ? (
             <ul role="list" className="mt-16 grid gap-x-6 gap-y-20 lg:grid-cols-2">
-              {results.map((p, i) => <li key={p.slug}><ProjectCard project={p} headingLevel={2} priority={i === 0} /></li>)}
+              {cards.map((p, i) => <li key={p.slug}><ProjectCard project={p} headingLevel={2} priority={i === 0 && !feature} /></li>)}
             </ul>
           ) : (
             <div className="mt-16 max-w-xl border border-rule p-8">

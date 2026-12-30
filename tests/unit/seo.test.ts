@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { llmsTxt, organizationLd, publicRoutes, renderHead, resolveMeta, sitemapRoutes } from '@/lib/seo';
 import { services } from '@/content/services';
@@ -91,7 +92,7 @@ describe('content integrity', () => {
       expect(f.shots[f.shots.length - 1]!.end).toBeCloseTo(f.durationSec, 1);
       expect(f.scriptNote).toMatch(/checked against the final mix/);
       expect(p.outcome).toBeNull();
-      expect(p.year).toBeUndefined(); // not stated by the owner, so not shown
+      if (!p.release) expect(p.year).toBeUndefined(); // not stated by the owner, so not shown
       expect(JSON.stringify(p).toLowerCase()).not.toMatch(/\baward|\broi\b|increase[ds]? (sales|revenue)|\d+ ?%/);
     }
   });
@@ -107,6 +108,31 @@ describe('content integrity', () => {
     expect(f.film?.script.at(-1)?.line).toBe('A World of Her Own.');
     // Only what the film and storyboard show: no fragrance notes, no 4K claim for a 1080p film.
     expect(JSON.stringify(f).toLowerCase()).not.toMatch(/\b4k\b|top notes?|heart notes?|base notes?|peach|freesia|vanilla|commissioned by boss/);
+  });
+  it('the short film’s captions and descriptions say exactly what its page says, scene by scene', () => {
+    const p = projects.find((x) => x.slug === 'if-bugs-were-men')!;
+    const { film, release } = p;
+    // Scenes cover the whole film in order, and no line or shot straddles a scene.
+    expect(release!.scenes[0]!.start).toBe(0);
+    expect(release!.scenes.at(-1)!.end).toBeCloseTo(film!.durationSec, 1);
+    release!.scenes.slice(1).forEach((s, i) => expect(s.start).toBe(release!.scenes[i]!.end));
+    for (const x of [...film!.script, ...film!.shots]) {
+      expect(x.end).toBeGreaterThan(x.start);
+      expect(release!.scenes.some((s) => x.start >= s.start && x.end <= s.end + 0.01), JSON.stringify(x)).toBe(true);
+    }
+    const cues = (kind: string) => readFileSync(`public/video/bugs-${kind}.vtt`, 'utf8').split('\n\n').slice(1).filter((c) => c.trim()).map((c) => {
+      const [time, ...text] = c.trim().split('\n');
+      const [a, b] = time!.split(' --> ').map((t) => Math.round(t.split(':').reduce((s, n) => s * 60 + Number(n), 0) * 1000) / 1000);
+      return { start: a, end: b, text: text.join(' ') };
+    });
+    expect(cues('captions')).toEqual(film!.script.map((l) => ({ start: l.start, end: l.end, text: l.line })));
+    expect(cues('description')).toEqual(film!.shots.map((s) => ({ start: s.start, end: s.end, text: `${s.title.replace(/([^.!?…])$/, '$1.')} ${s.description}` })));
+  });
+  it('the short film credits its source and claims no audience or client', () => {
+    const v = resolveMeta('/work/if-bugs-were-men').jsonLd.find((x) => x['@type'] === 'VideoObject')!;
+    expect(v.isBasedOn).toMatchObject({ '@type': 'ShortStory', author: { name: 'Casey ‘Kid’ Motsisi' } });
+    expect(v).not.toHaveProperty('isFamilyFriendly');
+    for (const url of v.thumbnailUrl as string[]) expect(existsSync(`public${new URL(url).pathname}`), url).toBe(true);
   });
   it('the studio’s own brand film is a Studio Concept with no words, and keeps gold for the brand', () => {
     const f = projects.find((p) => p.slug === 'the-form-of-whats-next')!;

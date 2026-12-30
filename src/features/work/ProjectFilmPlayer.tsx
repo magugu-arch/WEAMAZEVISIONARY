@@ -1,8 +1,11 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { images } from '@/content/media.generated';
 import type { ProjectFilm } from '@/content/types';
+import { buttonClass } from '@/components/ui/Button';
 import { track } from '@/lib/analytics';
+import { cn } from '@/lib/cn';
+import { spokenDuration } from '@/lib/format';
 import { Icon } from '@/lib/icon';
 
 /** Largest JPEG derivative up to 1536 px wide, for the video poster. */
@@ -20,23 +23,52 @@ function posterUrl(film: ProjectFilm) {
  * the native control bar. Nothing of the film loads before play (preload="none").
  * Captions (the voice-over) and a descriptions track are attached; the same words appear
  * as text in the script and scene list beside the storyboard.
+ *
+ * With an `invitation` (the short film, on the Work page and its own) the picture stays clear: once script runs, the
+ * native bar waits until the film starts, the whole picture starts it, and one Gold control
+ * sits in the lower left, off the character's face at every size. Before script, and without
+ * it, only the native bar is there, so nothing covers a control that works.
  */
-export function ProjectFilmPlayer({ film }: { film: ProjectFilm }) {
+type Props = {
+  film: ProjectFilm;
+  /** A Gold call to watch, in these words, in place of the quiet Play control (the short film). */
+  invitation?: string;
+  /** Where captions and other text versions of the film are, shown under it. */
+  textVersions?: string;
+};
+
+export function ProjectFilmPlayer({ film, invitation, textVersions = 'Captions and a visual description are available in the player.' }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
+  const [scripted, setScripted] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    /* eslint-disable react-hooks/set-state-in-effect -- browser-only state, read once after hydration */
+    if (v && (!v.paused || v.currentTime > 0)) setStarted(true); // started from the native bar before script ran
+    setScripted(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  // The button leaves when the film starts, so the player takes its place in the keyboard order.
+  const fromButton = useRef(false);
+  useEffect(() => {
+    if (started && fromButton.current) ref.current?.focus({ preventScroll: true });
+  }, [started]);
   const descId = useId();
   const play = () => {
     const v = ref.current;
     if (!v) return;
-    void v.play().catch(() => { /* native controls remain */ });
+    fromButton.current = true;
+    void v.play().catch(() => setStarted(true)); // hand over to the native controls
   };
   return (
     <figure>
       <div className="relative aspect-video w-full max-w-full bg-black">
         <video
           ref={ref}
-          className="absolute inset-0 h-full w-full"
-          controls
+          className={cn('absolute inset-0 h-full w-full', invitation && !started && 'cursor-pointer')}
+          controls={!invitation || !scripted || started}
+          tabIndex={started ? 0 : undefined}
+          onClick={invitation && !started ? play : undefined}
           playsInline
           preload="none"
           poster={posterUrl(film)}
@@ -53,21 +85,25 @@ export function ProjectFilmPlayer({ film }: { film: ProjectFilm }) {
           <track kind="captions" src={`/video/${film.key}-captions.vtt`} srcLang="en" label="English" />
           <track kind="descriptions" src={`/video/${film.key}-description.vtt`} srcLang="en" label="Visual description" />
         </video>
-        {!started ? (
+        {!started && (!invitation || scripted) ? (
           <button
             type="button"
             onClick={play}
-            className="t-small absolute left-1/2 top-1/2 inline-flex min-h-12 -translate-x-1/2 -translate-y-1/2 items-center gap-3 border border-[color-mix(in_srgb,var(--color-ivory)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-onyx)_82%,transparent)] px-5 font-medium text-ivory backdrop-blur-sm transition-[border-color,scale] duration-150 hover:border-ivory active:scale-[0.97] active:duration-0"
+            className={cn(
+              invitation
+                ? cn('absolute! bottom-4 left-4 md:bottom-6 md:left-6', buttonClass('primary'))
+                : 't-small absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex min-h-12 items-center gap-3 border border-[color-mix(in_srgb,var(--color-ivory)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-onyx)_82%,transparent)] px-5 font-medium text-ivory backdrop-blur-sm transition-[border-color,scale] duration-150 hover:border-ivory active:scale-[0.97] active:duration-0',
+            )}
           >
             <Icon as={Play} size={18} />
-            <span>Play film</span>
-            <span aria-hidden="true" className="t-meta text-[color-mix(in_srgb,var(--color-ivory)_78%,transparent)]">{film.durationLabel}</span>
-            <span className="sr-only">, {film.durationLabel.replace(/^0:/, '')} seconds, with sound</span>
+            <span>{invitation ?? 'Play film'}</span>
+            <span aria-hidden="true" className={cn('t-meta', !invitation && 'text-[color-mix(in_srgb,var(--color-ivory)_78%,transparent)]')}>{film.durationLabel}</span>
+            <span className="sr-only">, {spokenDuration(film.durationLabel)}, with sound</span>
           </button>
         ) : null}
       </div>
       <figcaption id={descId} className="t-caption text-2 mt-3">
-        {film.format}. {film.sound} Captions and a visual description are available in the player.
+        {film.format}. {film.sound} {textVersions}
       </figcaption>
     </figure>
   );

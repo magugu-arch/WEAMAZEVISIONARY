@@ -12,7 +12,7 @@
   |---|---|
   | Home | `Organization` (name, URL, logo, description, slogan, `sameAs` with the studio's YouTube channel; no address, phone, rating or unverified profiles), `WebSite` |
   | Services | `Service`, `BreadcrumbList` |
-  | Case studies | `BreadcrumbList` |
+  | Case studies | `BreadcrumbList`, and `VideoObject` where the page has a film. A short film also names its maker (`creator`) and the story it comes from (`isBasedOn`) |
   | Articles | `Article` (organisation author), `BreadcrumbList` |
 
   JSON-LD is escaped against script injection.

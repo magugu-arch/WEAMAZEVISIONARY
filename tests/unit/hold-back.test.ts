@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { heldBackWork, stripImages, stripProjects } from '../../scripts/hold-back';
+import { heldBackWork, imagesOf, stripImages, stripProjects } from '../../scripts/hold-back';
 import { projects, publishableProjects } from '@/content/projects';
 
 const projectsSource = readFileSync('src/content/projects.ts', 'utf8');
@@ -16,8 +16,15 @@ describe('production hold-back', () => {
 
   it('never removes an image a published page still uses', async () => {
     const held = await heldBackWork(process.cwd());
-    const used = publishableProjects(projects, 'production').flatMap((p) => [p.heroImage, ...p.gallery.map((g) => g.image), p.film?.poster, p.storyboard?.image]);
+    const used = publishableProjects(projects, 'production').flatMap((p) => [p.heroImage, ...p.gallery.map((g) => g.image), p.film?.poster, p.storyboard?.image, ...(p.release?.storyboard.sheets ?? []).map((s) => s.image)]);
     for (const id of used) expect(held.images).not.toContain(id);
+  });
+
+  it('knows every picture of a short film, its storyboard sheets included', () => {
+    const film = projects.find((p) => p.slug === 'if-bugs-were-men')!;
+    const registered = [...mediaSource.matchAll(/^ {2}"(bugs-[^"]+)": \{/gm)].map((m) => m[1]);
+    expect(registered).toHaveLength(13);
+    expect([...new Set(imagesOf(film))].sort()).toEqual(registered.sort());
   });
 
   it('removes held-back entries from the source the browser receives, and nothing else', () => {

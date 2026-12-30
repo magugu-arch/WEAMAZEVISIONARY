@@ -1017,6 +1017,236 @@ export const images = {
       0.5
     ],
     "kind": "document"
+  },
+  "bugs-frame-nook": {
+    "id": "bugs-frame-nook",
+    "alt": "Two bedbugs on a dark ribbed floor inside a wall, beside a seam of amber light: one alert, one lying low.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.5,
+      0.55
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-staff": {
+    "id": "bugs-frame-staff",
+    "alt": "A russet bug standing tall, holding a wooden sliver like a staff.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.5,
+      0.45
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-chamber": {
+    "id": "bugs-frame-chamber",
+    "alt": "A vast candlelit chamber, every bench filled with bugs, facing one small figure at a podium.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-president": {
+    "id": "bugs-frame-president",
+    "alt": "A bug in a top hat and long coat, holding a wooden staff in one hand and a case marked PRESIDENT in the other.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.47,
+      0.35
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-grey": {
+    "id": "bugs-frame-grey",
+    "alt": "President Bug in his top hat in the same chamber, now cold and grey, one hand raised.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.5,
+      0.4
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-monument": {
+    "id": "bugs-frame-monument",
+    "alt": "The bronze coat and staff of a giant statue against a dusk sky.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.5,
+      0.4
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-sliver": {
+    "id": "bugs-frame-sliver",
+    "alt": "The first bug talking, a sliver upright in his grip, while his friend listens in the foreground.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.4,
+      0.5
+    ],
+    "kind": "film"
+  },
+  "bugs-frame-shadows": {
+    "id": "bugs-frame-shadows",
+    "alt": "Two sleeping bugs beneath the shadows of two standing men on the wall, one in a top hat.",
+    "width": 1280,
+    "height": 720,
+    "widths": [
+      480,
+      768,
+      1024,
+      1280
+    ],
+    "focal": [
+      0.48,
+      0.5
+    ],
+    "kind": "film"
+  },
+  "bugs-title-board": {
+    "id": "bugs-title-board",
+    "alt": "Title board: If Bugs were Men, divided by a seam of amber light. From the story by Casey ‘Kid’ Motsisi. A WeAmaze Visionary film.",
+    "width": 1920,
+    "height": 1080,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      1920
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "film"
+  },
+  "bugs-storyboard-1": {
+    "id": "bugs-storyboard-1",
+    "alt": "Storyboard sheet 1 of 4: sixteen numbered frames of the two bugs in the wall, from the ribbed floor to the second droplet, 0:05 to 1:37.",
+    "width": 2560,
+    "height": 1440,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000,
+      2560
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "bugs-storyboard-2": {
+    "id": "bugs-storyboard-2",
+    "alt": "Storyboard sheet 2 of 4: sixteen numbered frames, from the talk about evolution to the first speech in the President’s chamber, 1:37 to 2:57.",
+    "width": 2560,
+    "height": 1440,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000,
+      2560
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "bugs-storyboard-3": {
+    "id": "bugs-storyboard-3",
+    "alt": "Storyboard sheet 3 of 4: sixteen numbered frames of the imagined presidency, from President Bug’s open hand to the empty place on the bench, 2:57 to 3:49.",
+    "width": 2560,
+    "height": 1440,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000,
+      2560
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "bugs-storyboard-4": {
+    "id": "bugs-storyboard-4",
+    "alt": "Storyboard sheet 4 of 4: sixteen numbered frames, from the monument back to the wall and the shadows of two men, 3:49 to 5:45.",
+    "width": 2560,
+    "height": 1440,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000,
+      2560
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
   }
 } as const satisfies Record<string, ImageAsset>;
 export type ImageId = keyof typeof images;

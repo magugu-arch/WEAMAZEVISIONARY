@@ -62,6 +62,31 @@ export type ProjectFilm = {
 
 export type ProjectStoryboard = { image: ImageId; title: string; caption: string };
 
+/**
+ * A short film shown as a film, with its billing, story, source and full credits, in place
+ * of a case study's brief, challenge and insight. The Work page opens with it. Every fact
+ * here comes from the owner's film page; nothing is inferred.
+ */
+export type ShortFilmRelease = {
+  logline: string;
+  byline: string;
+  /** The author of the source story, as billed beside the film on the Work page. */
+  author: string;
+  /** Year, running time and language in one line. */
+  facts: string;
+  /** The film's technical record. */
+  record: { label: string; value: string }[];
+  characters: { name: string; part: string }[];
+  synopsis: string[];
+  synopsisNote: string;
+  /** Scenes group the film's script and shots; together they cover the whole film in order. */
+  scenes: { title: string; start: number; end: number }[];
+  storyboard: { title: string; caption: string; sheets: { image: ImageId; caption: string }[] };
+  /** The source work: its author and the book it was printed in. */
+  origin: { title: string; text: string[]; book: { label: string; value: string }[]; sources: { label: string; url?: string }[] };
+  rights: string;
+};
+
 export type Project = {
   slug: string;
   title: string;
@@ -95,6 +120,8 @@ export type Project = {
   heroImage: ImageId;
   gallery: { image: ImageId; caption: string }[];
   film?: ProjectFilm;
+  /** Set for a short film: its page is ShortFilmPage, and the Work page opens with it. */
+  release?: ShortFilmRelease;
   storyboard?: ProjectStoryboard;
   /**
    * `thirdParty`: the page names or shows another company's brand (for example a

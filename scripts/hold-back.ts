@@ -26,11 +26,12 @@ type Work = {
   feature?: { image: string };
   storyboard?: { image: string };
   film?: { key: string; poster: string };
+  release?: { storyboard: { sheets: { image: string }[] } };
   seo?: { ogImage?: string };
 };
 export type HeldBack = { slugs: string[]; titles: string[]; images: string[]; films: string[] };
 
-const imagesOf = (p: Work) => [p.heroImage, p.seo?.ogImage, p.feature?.image, p.storyboard?.image, p.film?.poster, ...p.gallery.map((g) => g.image)].filter((x): x is string => Boolean(x));
+export const imagesOf = (p: Work) => [p.heroImage, p.seo?.ogImage, p.feature?.image, p.storyboard?.image, p.film?.poster, ...p.gallery.map((g) => g.image), ...(p.release?.storyboard.sheets ?? []).map((s) => s.image)].filter((x): x is string => Boolean(x));
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

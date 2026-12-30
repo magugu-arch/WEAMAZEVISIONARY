@@ -248,10 +248,34 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                     </ul>
                     </div>
                   </div>
-                  <div className="mt-8 grid gap-8 md:grid-cols-2">
-                    <div><h4 className="t-label text-2">Challenge</h4>{p.challenge.map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
-                    <div><h4 className="t-label text-2">{p.film ? 'Insight and idea' : 'Idea'}</h4>{(p.film ? [...p.insight, ...p.idea] : p.idea).map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
-                  </div>
+                  {/* A short film is told by its story, credits and source; other work by its brief and idea. */}
+                  {p.release ? (
+                    <>
+                      <div className="mt-8 grid gap-8 md:grid-cols-2">
+                        <div><h4 className="t-label text-2">The story</h4>{p.release.synopsis.map((t) => <p key={t} className="mt-3">{t}</p>)}</div>
+                        <div>
+                          <h4 className="t-label text-2">Credits</h4>
+                          <dl className="mt-3 border-t border-rule">
+                            {[...p.credits.map((c) => ({ label: c.role, value: c.name })), ...p.release.record].map((r) => (
+                              <div key={r.label} className="grid gap-1 border-b border-rule py-2 sm:grid-cols-[9.5rem_1fr] sm:gap-4"><dt className="t-small text-2">{r.label}</dt><dd className="t-small">{r.value}</dd></div>
+                            ))}
+                          </dl>
+                        </div>
+                      </div>
+                      <div className="mt-10"><h4 className="t-label text-2">{p.release.origin.title}</h4><div className="mt-3 grid gap-4 md:grid-cols-2">{p.release.origin.text.map((t) => <p key={t} className="t-small text-2">{t}</p>)}</div></div>
+                      <h4 className="t-label text-2 mt-10">{p.release.storyboard.title}</h4>
+                      <p className="t-small text-2 mt-3 max-w-[60ch]">{p.release.storyboard.caption}</p>
+                      <div className="mt-4 grid gap-6 md:grid-cols-2">
+                        {p.release.storyboard.sheets.map((b) => <figure key={b.image}><Picture id={b.image} w={1536} /><figcaption className="t-caption text-2 mt-3">{b.caption}</figcaption></figure>)}
+                      </div>
+                      <p className="t-caption text-2 mt-6 max-w-[80ch]">{p.release.rights}</p>
+                    </>
+                  ) : (
+                    <div className="mt-8 grid gap-8 md:grid-cols-2">
+                      <div><h4 className="t-label text-2">Challenge</h4>{p.challenge.map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
+                      <div><h4 className="t-label text-2">{p.film ? 'Insight and idea' : 'Idea'}</h4>{(p.film ? [...p.insight, ...p.idea] : p.idea).map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
+                    </div>
+                  )}
                   {p.principles ? (
                     <div className="mt-10">
                       <h4 className="t-label text-2">{p.principles.title}</h4>
@@ -264,7 +288,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                       </ol>
                     </div>
                   ) : null}
-                  {p.film ? (
+                  {p.film && p.execution.length ? (
                     <div className="mt-8"><h4 className="t-label text-2">Execution</h4><div className="mt-3 grid gap-4 md:grid-cols-3">{p.execution.map((t, i) => <p key={i} className="t-small text-2">{t}</p>)}</div></div>
                   ) : null}
                   {p.storyboard ? (

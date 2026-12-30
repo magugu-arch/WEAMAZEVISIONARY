@@ -16,6 +16,7 @@ import { CtaBand } from '../shared/CtaBand';
 import { ProjectCard } from '../shared/ProjectCard';
 import NotFoundPage from '../not-found/NotFoundPage';
 import { ProjectFilmPlayer } from './ProjectFilmPlayer';
+import { ShortFilmPage } from './ShortFilmPage';
 import type { Project } from '@/content/types';
 
 const tc = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -179,6 +180,7 @@ export default function CaseStudyPage() {
     if (project) track({ name: 'project_view', props: { project_slug: project.slug, project_status: project.status } });
   }, [project]);
   if (!project) return <NotFoundPage />;
+  if (project.release && project.film) return <ShortFilmPage project={project} film={project.film} release={project.release} />;
   const related = publishedProjects.filter((p) => p.slug !== project.slug).slice(0, 2);
   const editorial = Boolean(project.principles?.items.length);
 

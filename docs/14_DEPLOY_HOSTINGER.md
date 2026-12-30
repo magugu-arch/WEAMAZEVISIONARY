@@ -30,7 +30,7 @@ How to put the WeAmaze Visionary website online on Hostinger, for visitors world
 | **Storage** | Enquiries are saved as private JSON files (the "lead store"), with a queue (the "outbox") that delivers email and CRM notifications and retries them if a provider is down. No database. |
 | **Outside services** | All optional, and all called from the server only: **Resend** (email notifications), a **CRM webhook** (sends each enquiry to your CRM, signed with a secret). Both have 10-second timeouts and automatic retries. |
 | **AI integrations** | **None.** The website does not call any AI service (no OpenAI, Anthropic or similar API, and no AI keys anywhere in the code). AI is part of the studio's work, not of the website's code. |
-| **Size** | About 128 MB of built site, mostly films and images |
+| **Size** | About 270 MB of built site, mostly films and images. The web hosting package (section 13) is about 237 MB, because it leaves out the small film files that only the offline edition uses, already inside it |
 
 ## 2. Which Hostinger hosting, and why
 
@@ -411,7 +411,7 @@ Use this when the site runs on ordinary Hostinger web hosting, uploaded through 
 ### Upload
 
 1. Run `npm run build:hostinger-static`, then zip the **contents** of `dist/hostinger-static` (so `index.html`, `.htaccess` and `api/` are at the top of the zip). Or use the ready-made `weamaze-visionary-hostinger-web-hosting.zip`.
-2. In hPanel, open **File Manager** for the website. In `public_html`, delete the old site files (keep any folder you created yourself). Upload the zip and choose **Extract** into `public_html`. Check that `index.html`, `.htaccess` and the `api` folder sit directly inside `public_html`. (The **Reupload** button on the "Upload website" screen does the same.)
+2. In hPanel, open **File Manager** for the website. In `public_html`, delete the old site files (keep any folder you created yourself). Upload the zip and choose **Extract** into `public_html`. Check that `index.html`, `.htaccess` and the `api` folder sit directly inside `public_html`. (The **Reupload** button on the "Upload website" screen does the same. Hostinger gives 256 MB as the limit there and far more in File Manager, so use File Manager if the zip ever grows past that.)
 3. **Create the sender mailbox:** hPanel → **Emails** → create `website@weamazevisionary.com` (any password; nobody needs to read it). Hostinger's mail service only sends from addresses that exist on the domain. To use another address, see "Settings" below.
 4. **HTTPS:** hPanel → **Security → SSL**: install the free certificate, then turn on **Force HTTPS**.
 5. **PHP version:** any from 7.4 to 8.4 works (tested on 7.4, 8.3 and 8.4); keep Hostinger's default.
@@ -469,6 +469,8 @@ Every enquiry is in your inbox. The saved files are in File Manager under `weama
 To bring a site uploaded before this change in line: extract `weamaze-visionary-hostinger-update-2.zip` (the main `.htaccess` only) into `public_html`, delete `public_html/assets/.htaccess` and `public_html/downloads/.htaccess`, and use **Clear cache**. Extracting without deleting is safe (tested): everything works, and the two folders simply keep their one redirect.
 
 **22 November 2026, the live site after the owner replaced everything with the single-rule-file package:** the strict read-only check passes all 9 points, as visitors are served it and fresh from the server. `/assets` and `/downloads` answer "not found" at once like every other folder (72 of 72 folder requests, none redirected); 104 of 104 page requests answered at once; scripts, styles and all fonts carry the year-long header with no older CDN copies left; the offline edition is sent with its own policy and plays its six films by its address, which confirms on LiteSpeed the one mechanism that could only be tested on Apache beforehand. All 33 addresses load on desktop and phone with no console errors. A second test message through the live form (`WV-MSG-2026-K2JCVV`) was confirmed on the page, and the owner confirmed its email arrived in the studio inbox.
+
+**30 December 2026, the package with the short film *If Bugs were Men*:** on Apache with PHP 8.3, 14 of 14 browser tests passed, all 31 pages in the sitemap loaded, and all 1,012 links, images, films and captions on them answered. The film plays and seeks from the package. The PHP program has not changed. Not yet run against the live site: that follows the owner's upload.
 
 **Servers:** the package is for Hostinger web hosting (LiteSpeed) and for Apache. It is not for OpenLiteSpeed, which some VPS control panels install: that server applies its own folder redirects unpredictably, so a page address asked for with a trailing slash can start redirecting in a circle. On a VPS, use the Docker setup in section 8.
 

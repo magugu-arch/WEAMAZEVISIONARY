@@ -23,13 +23,13 @@ export type RouteMeta = {
 
 const BRAND = settings.name;
 const abs = (p: string) => `${SITE_URL}${p}`;
-const ogFor = (id?: ImageId) => {
-  if (!id) return abs('/images/og-default.jpg');
+/** The largest JPEG of an image up to `max` px wide. */
+const jpegOf = (id: ImageId, max: number) => {
   const img = images[id];
-  // ≤1024 px keeps link-preview images small enough for WhatsApp (≈300 KB limit) while staying sharp.
-  const w = [...img.widths].reverse().find((x) => x <= 1024) ?? img.widths[0];
-  return abs(`/images/${img.id}-${w}.jpg`);
+  return `/images/${img.id}-${[...img.widths].reverse().find((x) => x <= max) ?? img.widths[0]}.jpg`;
 };
+// ≤1024 px keeps link-preview images small enough for WhatsApp (≈300 KB limit) while staying sharp.
+const ogFor = (id?: ImageId) => abs(id ? jpegOf(id, 1024) : '/images/og-default.jpg');
 /** Width, height and alt text for an OG image URL produced by ogFor(). */
 function ogDims(url: string): { width: number; height: number; alt: string } {
   const m = /\/images\/(.+)-(\d+)\.jpg$/.exec(url);
@@ -198,11 +198,19 @@ export function resolveMeta(pathname: string): RouteMeta {
               '@type': 'VideoObject',
               name: p.film.title,
               description: p.summary,
-              thumbnailUrl: [abs(`/images/${p.film.poster}-1536.jpg`)],
+              thumbnailUrl: [abs(jpegOf(p.film.poster, 1536))],
               contentUrl: abs(`/video/${p.film.key}-720p.mp4`),
               uploadDate: p.film.uploadDate,
               duration: p.film.isoDuration,
-              isFamilyFriendly: true,
+              // A short film with a source: say who made it and whose story it is, and claim no audience.
+              ...(p.release
+                ? {
+                    genre: 'Satire',
+                    inLanguage: 'en',
+                    creator: { '@id': abs('/#organization') },
+                    isBasedOn: { '@type': 'ShortStory', name: p.title, author: { '@type': 'Person', name: p.release.author } },
+                  }
+                : { isFamilyFriendly: true }),
               accessibilityFeature: ['captions', 'longDescription'],
             }]
           : []),

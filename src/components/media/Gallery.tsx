@@ -21,7 +21,7 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  *  - Keyboard: ←/→ move, Escape closes; focus returns to the opening thumbnail;
  *    position is announced. Reduced motion: no springs, instant changes.
  */
-export function Gallery({ items, label, single = false }: { items: GalleryItem[]; label: string; /** One full-width image at its own proportions (e.g. a storyboard), never cropped. */ single?: boolean }) {
+export function Gallery({ items, label, single = false, aspect = '16 / 10' }: { items: GalleryItem[]; label: string; /** One full-width image at its own proportions (e.g. a storyboard), never cropped. */ single?: boolean; /** Thumbnail frame; “16 / 9” shows film frames and storyboard sheets whole. */ aspect?: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -162,7 +162,7 @@ export function Gallery({ items, label, single = false }: { items: GalleryItem[]
                 className="group relative block w-full text-left"
                 aria-label={`Open image ${i + 1} of ${items.length}: ${item.caption}`}
               >
-                <ResponsiveImage id={item.image} sizes={single ? '(min-width: 1440px) 1440px, 100vw' : '(min-width: 768px) 50vw, 100vw'} aspect={single ? undefined : '16 / 10'} decorative />
+                <ResponsiveImage id={item.image} sizes={single ? '(min-width: 1440px) 1440px, 100vw' : '(min-width: 768px) 50vw, 100vw'} aspect={single ? undefined : aspect} decorative />
                 <span className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center bg-onyx/85 text-ivory opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100">
                   <Icon as={Expand} size={16} />
                 </span>

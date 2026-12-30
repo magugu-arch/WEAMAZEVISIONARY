@@ -65,6 +65,88 @@ for (const c of CASES) {
   });
 }
 
+const BUGS = '/work/if-bugs-were-men';
+
+test('the Work page opens with the short film, and it plays there with sound only on request', async ({ page }) => {
+  const filmRequests: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/video/bugs-720p')) filmRequests.push(r.url()); });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/work', { waitUntil: 'load' });
+  const feature = page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'If Bugs were Men' }) });
+  await expect(feature.getByText('Casey ‘Kid’ Motsisi')).toBeVisible();
+  const film = feature.locator('video');
+  await expect(film).toHaveAttribute('preload', 'none');
+  await page.waitForTimeout(800);
+  expect(filmRequests).toEqual([]);
+  // Part of the invitation is on the first screen, before any scrolling.
+  expect((await film.boundingBox())!.y).toBeLessThan(600);
+
+  const watch = feature.getByRole('button', { name: /^Watch the film\s*, 6 minutes, with sound$/ });
+  await watch.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => { const v = document.querySelector('video'); return Boolean(v && !v.paused && v.currentTime > 0.3); }, null, { timeout: 15_000 });
+  expect(await film.evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
+  await expect(film).toHaveAttribute('controls', '');
+  await expect(watch).toHaveCount(0);
+  await expect(film).toBeFocused(); // the keyboard stays with the film when the button leaves
+  await film.evaluate((v: HTMLVideoElement) => v.pause());
+  await feature.getByRole('link', { name: 'Story, script and full credits' }).click();
+  await expect(page).toHaveURL(new RegExp(`${BUGS}$`));
+});
+
+for (const path of ['/work', BUGS]) test(`${path}: the film can be played without script`, async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto(path);
+  const film = page.locator('video').first();
+  await expect(film).toHaveAttribute('controls', '');
+  await expect(page.getByRole('button', { name: /^Watch the film/ })).toHaveCount(0); // nothing that would do nothing
+  await ctx.close();
+});
+
+test('the short film’s page bills its makers, its source, its stills, storyboard and script', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(BUGS, { waitUntil: 'load' });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('If Bugs were Men');
+  const film = page.locator('video').first();
+  await expect(film.locator('track[kind="captions"]')).toHaveCount(1);
+  await expect(film.locator('track[kind="descriptions"]')).toHaveCount(1);
+  const credits = page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'Credits', exact: true }) });
+  for (const t of ['Created and directed by', 'Screenplay by', 'Based on', 'From the book', '66 shots in eight scenes']) await expect(credits.getByText(t, { exact: true })).toBeVisible();
+  await expect(credits.getByText(/first published in Drum/)).toBeVisible();
+  await expect(credits.getByText(/copyright of its rights holders/)).toBeVisible();
+  // A film is not dressed up as a client brief.
+  for (const h of ['Challenge', 'Insight', 'Idea', 'Outcome']) await expect(page.getByRole('heading', { name: h, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2, name: /Casey ‘Kid’ Motsisi/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Open image \d of 8/ })).toHaveCount(8);
+  await expect(page.getByRole('button', { name: /^Open image \d of 4/ })).toHaveCount(4);
+
+  const scenes = page.locator('details');
+  await expect(scenes).toHaveCount(8);
+  await expect(scenes.first()).toHaveAttribute('open', '');
+  await scenes.nth(1).locator('summary').click();
+  await expect(scenes.nth(1).getByText('He said the same thing twice.')).toBeVisible();
+
+  await page.getByRole('button', { name: /^Watch the film/ }).click();
+  await page.waitForFunction(() => { const v = document.querySelector('video'); return Boolean(v && !v.paused && v.currentTime > 0.3); }, null, { timeout: 15_000 });
+});
+
+for (const path of ['/work', BUGS]) {
+  test(`${path}: WCAG 2.2 AA scan and no overflow on a phone, every scene open`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(path, { waitUntil: 'load' });
+    await page.addStyleTag({ content: '[data-reveal]{opacity:1!important;transform:none!important;transition:none!important}' });
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
+    expect(summary, summary.join('\n')).toEqual([]);
+    await ctx.close();
+  });
+}
+
 test('home and work list lead with the film case studies, with their running time', async ({ page }) => {
   await page.goto('/');
   const cards = page.locator('#work-title').locator('xpath=ancestor::section').locator('article');
@@ -73,11 +155,11 @@ test('home and work list lead with the film case studies, with their running tim
   await expect(cards.first()).toContainText('Film 0:30');
 });
 
-test('offline edition carries both films, their storyboards and scripts', async ({ browser }) => {
+test('offline edition carries every film, their storyboards and scripts', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto(pathToFileURL(resolve('dist/client/downloads/weamaze-visionary.html')).href, { waitUntil: 'load' });
-  for (const c of CASES) {
+  for (const c of [...CASES, { h1: 'If Bugs were Men', board: /Sheet 1 of 4/ }]) {
     const article = page.locator('article', { has: page.getByRole('heading', { name: c.h1 }) });
     const video = article.locator('video');
     expect(await video.getAttribute('src')).toMatch(/^data:video\/mp4;base64,/);

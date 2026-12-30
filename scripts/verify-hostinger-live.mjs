@@ -71,7 +71,7 @@ check('offline edition opened by its address: films and fonts load', info.videos
 await page.close();
 // 6. Per-film dates in the page data.
 const dates = [];
-for (const [slug, want] of [['the-form-of-whats-next', '2026-11-16'], ['my-backyard', '2026-11-07'], ['digitfms-nothing-moves-unseen', '2026-11-12']]) { const t = await (await get('/work/' + slug)).text(); const m = t.match(/"uploadDate":"([^"]+)"/); dates.push([slug, m && m[1], want]); }
+for (const [slug, want] of [['the-form-of-whats-next', '2026-11-16'], ['my-backyard', '2026-11-07'], ['digitfms-nothing-moves-unseen', '2026-11-12'], ['if-bugs-were-men', '2026-12-30']]) { const t = await (await get('/work/' + slug)).text(); const m = t.match(/"uploadDate":"([^"]+)"/); dates.push([slug, m && m[1], want]); }
 check('each film carries its own date', dates.every(([, got, want]) => got === want), dates.map(([s, g]) => `${s}: ${g}`).join(' · '));
 // 7. Forms program and security headers still in place.
 const health = await (await get('/api/health')).json().catch(() => ({}));

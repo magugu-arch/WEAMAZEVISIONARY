@@ -16,12 +16,12 @@ export const STATUS_DESCRIPTIONS: Record<ProjectStatus, string> = {
 
 /**
  * The provenance line for one project. Client work, or work featuring another company's
- * brand, whose written permission is not yet recorded appears only in staging previews
+ * brand or another writer's story, whose written permission is not yet recorded appears only in staging previews
  * (never in production, see publishableProjects), and says so rather than claiming permission.
  */
 export function statusDescription(project: { status: ProjectStatus; permission: { publicationApproved: boolean; thirdParty?: boolean } }): string {
   if (project.status === 'client-work' && !project.permission.publicationApproved) return 'Client work, shown in this preview. Publication awaits the client’s written permission.';
-  if (project.permission.thirdParty && !project.permission.publicationApproved) return 'Shown in this preview only. It features a named brand, so publication awaits that brand’s written permission.';
+  if (project.permission.thirdParty && !project.permission.publicationApproved) return 'Shown in this preview only. It uses another company’s brand or another writer’s work, so publication awaits their written permission.';
   return STATUS_DESCRIPTIONS[project.status];
 }
 

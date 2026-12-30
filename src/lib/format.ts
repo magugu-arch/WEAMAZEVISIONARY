@@ -7,3 +7,10 @@ export function pad2(n: number): string {
 
 /** Ends a short title with a full stop unless it already ends in punctuation (avoids “Fuel..”). */
 export const withStop = (t: string) => (/[.!?…]$/.test(t) ? t : `${t}.`);
+
+/** “1:30” as it should be read aloud: “1 minute 30 seconds”. */
+export function spokenDuration(label: string): string {
+  const [m = 0, s = 0] = label.split(':').map(Number);
+  const part = (n: number, unit: string) => (n ? `${n} ${unit}${n === 1 ? '' : 's'}` : '');
+  return [part(m, 'minute'), part(s, 'second')].filter(Boolean).join(' ');
+}

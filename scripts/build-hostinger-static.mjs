@@ -32,7 +32,9 @@ if (!existsSync(join(client, 'index.html')) || build?.siteEnv !== 'production') 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 // redirects.json and the build manifest are read by the Node.js server and build tools only.
-cpSync(client, out, { recursive: true, filter: (src) => !/[\\/](redirects\.json|\.vite)$/.test(src) });
+// The 360p and 540p films are already inside the offline edition and no page loads them, so
+// leaving them out keeps the zip under 256 MB, the limit of Hostinger's "Import website" tool.
+cpSync(client, out, { recursive: true, filter: (src) => !/[\\/](redirects\.json|\.vite|[^\\/]+-(360|540)p\.mp4)$/.test(src) });
 cpSync(join(source, 'api'), join(out, 'api'), { recursive: true });
 rmSync(join(out, 'api/config.local.php'), { force: true }); // local test settings never ship
 
