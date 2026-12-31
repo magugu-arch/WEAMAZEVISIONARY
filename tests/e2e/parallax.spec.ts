@@ -344,7 +344,15 @@ test('without CSS scroll timelines, script puts every picture and all text where
     const out: Record<string, number> = {};
     for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 170) {
       window.scrollTo({ top: y, behavior: 'instant' });
-      for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
+      const all = () => [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect());
+      // Read once nothing has moved for four frames: on a busy computer the script learns a little later what is on the screen.
+      let now = all();
+      for (let still = 0, i = 0; still < 4 && i < 40; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const next = all();
+        still = next.length === now.length && next.every((r, k) => r.top === now[k]!.top) ? still + 1 : 0;
+        now = next;
+      }
       for (const el of document.querySelectorAll(sel)) {
         const b = el.getBoundingClientRect();
         if (b.bottom > 0 && b.top < innerHeight) out[`${y} ${el.textContent!.trim().slice(0, 60)}`] = b.top;
@@ -388,4 +396,34 @@ test('without CSS scroll timelines, script puts every picture and all text where
   expect(shared.some((k) => k.includes('Your time zone'))).toBe(true);
   expect(shared.filter((k) => Math.abs(actualText[k]! - expectedText[k]!) > 1)).toEqual([]);
   await ctx.close();
+});
+
+test('without CSS scroll timelines the hero film moves by the same distance below the desktop layout too', async ({ browser }) => {
+  const HERO = '[data-parallax-layer="hero"]';
+  const read = async (page: Page) => {
+    await page.goto('/', { waitUntil: 'load' });
+    await page.waitForTimeout(800);
+    const out: number[] = [];
+    for (const y of [200, 300, 400]) { // the script version fades in over the first fifth of a screen
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+      await atRest(page);
+      out.push(await layerY(page, HERO));
+    }
+    return out;
+  };
+  for (const width of [700, 900]) {
+    const css = await browser.newPage({ viewport: { width, height: 800 } });
+    const expected = await read(css);
+    await css.close();
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    await page.addInitScript(() => {
+      const orig = CSS.supports.bind(CSS);
+      CSS.supports = ((a: string, b?: string) => (/animation-timeline/.test(b === undefined ? a : `${a}:${b}`) ? false : b === undefined ? orig(a) : orig(a, b))) as typeof CSS.supports;
+      document.addEventListener('DOMContentLoaded', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-parallax-layer="hero"]{animation:none!important}' })); });
+    });
+    const actual = await read(page);
+    await page.close();
+    expect(actual[2], `${width}px`).toBeGreaterThan(15);
+    actual.forEach((y, i) => expect(Math.abs(y - expected[i]!), `${width}px, reading ${i}: ${actual} against ${expected}`).toBeLessThanOrEqual(1));
+  }
 });

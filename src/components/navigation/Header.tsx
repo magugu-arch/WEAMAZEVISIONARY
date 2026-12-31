@@ -63,7 +63,7 @@ export function Header({ overlay }: { overlay: boolean }) {
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-[var(--z-header)] text-ivory transition-[background-color,border-color,backdrop-filter] duration-300',
+        'fixed inset-x-0 top-0 print:absolute z-[var(--z-header)] text-ivory transition-[background-color,border-color,backdrop-filter] duration-300',
         'border-b',
         !solid && 'border-transparent bg-transparent',
         // Scrolled: a restrained translucent Onyx material that content scrolls beneath (CI allows glass
@@ -104,7 +104,7 @@ export function Header({ overlay }: { overlay: boolean }) {
                   <div
                     id={panelId}
                     hidden={!menuOpen}
-                    className="fixed inset-x-0 top-[var(--wv-header-h)] z-[var(--z-dropdown)] border-b border-[color-mix(in_srgb,var(--color-ivory)_10%,transparent)] bg-onyx"
+                    className="fixed inset-x-0 top-[var(--wv-header-h)] z-[var(--z-dropdown)] border-b border-[color-mix(in_srgb,var(--color-ivory)_10%,transparent)] bg-onyx max-h-[calc(100dvh-var(--wv-header-h))] overflow-y-auto [@media(max-height:44rem)]:overscroll-contain"
                   >
                     <div className="wv-container grid grid-cols-12 gap-6 py-10">
                       <div className="col-span-3">

@@ -216,3 +216,19 @@ test('forced colours: the focus ring of a card title is the system highlight, as
   expect(await page.locator('.wv-card-title').first().evaluate((e) => getComputedStyle(e).outlineColor)).toBe(highlight);
   await ctx.close();
 });
+
+test('contrast themes: a main button keeps its shape, and the name in the logo can be read', async ({ browser }) => {
+  const ctx = await browser.newContext({ forcedColors: 'active', colorScheme: 'light', viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage();
+  const letters = 'svg path[fill="var(--color-ivory)"]';
+  for (const path of ['/', '/contact', '/downloads/weamaze-visionary.html']) {
+    await page.goto(path, { waitUntil: 'load' });
+    expect(parseFloat(await page.locator('.btn-primary:visible').first().evaluate((e) => getComputedStyle(e).borderTopWidth))).toBeGreaterThanOrEqual(1);
+    for (const at of ['header', 'footer']) for (const fill of await page.locator(`${at} ${letters}`).evaluateAll((all) => all.map((e) => getComputedStyle(e).fill))) expect(fill, `${path} ${at}`).not.toBe('rgb(244, 240, 232)');
+  }
+  // With the menu open the header is solid: its letters still follow the theme.
+  await page.goto('/contact', { waitUntil: 'load' });
+  await page.locator('header').getByRole('button', { name: 'Services' }).click();
+  expect(await page.locator(`header ${letters}`).first().evaluate((e) => getComputedStyle(e).fill)).not.toBe('rgb(244, 240, 232)');
+  await ctx.close();
+});

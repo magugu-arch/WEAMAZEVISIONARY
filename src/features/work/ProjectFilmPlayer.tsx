@@ -88,6 +88,7 @@ export function ProjectFilmPlayer({ film, invitation, textVersions = 'Captions a
         {!started && (!invitation || scripted) ? (
           <button
             type="button"
+            data-needs-js
             onClick={play}
             className={cn(
               invitation

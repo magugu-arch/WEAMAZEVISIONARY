@@ -45,6 +45,7 @@ test('it is one complete page that only asks for its own files and Google Fonts'
   expect(html.match(/<meta name="claude:search" content="([^"]+)"/)![1]!.length).toBeLessThan(600);
   expect(html).not.toMatch(/offline edition/i);
   expect(html).not.toMatch(/<track\b|\.vtt/);
+  expect(html).not.toContain('4,000 characters'); // the request field has no limit here
   // Links that leave open in a tab of their own: the studio's channel and a client's live site.
   const leaving = [...html.matchAll(/<a [^>]*href="(https:[^"]+)"[^>]*>/g)];
   expect(leaving.map((m) => m[1])).toEqual(['https://paulmnisi.com/', 'https://www.youtube.com/@weamazevisionary']);
@@ -124,6 +125,11 @@ for (const [name, width, height] of [['the pane beside a chat', 720, 900], ['a p
     await frame.locator('details').evaluateAll((all) => { for (const d of all) (d as HTMLDetailsElement).open = true; });
     expect(await frame.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(problems).toEqual([]); // before the scan, which itself tries to fetch the font stylesheet
+    // Text follows the visitor's own size, body text included, and stays on the screen.
+    await frame.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    expect(await frame.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('32px');
+    if (width < 400) expect(await frame.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await frame.evaluate(() => { document.documentElement.style.fontSize = ''; });
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([]);
   });

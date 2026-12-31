@@ -61,7 +61,17 @@ const SCRIPT = `(function(){
     var set=function(){var p=!v.paused;pb.textContent=p?'Pause':'Play';pb.setAttribute('aria-label',p?'Pause film':'Play film');};
     pb.addEventListener('click',function(){if(v.paused){v.play().catch(function(){});}else{v.pause();}});
     wb.addEventListener('click',function(){v.loop=false;v.muted=false;layer.setAttribute('data-watching','');cc.forEach(function(t){t.mode='showing';});v.currentTime=0;v.controls=true;bar.hidden=true;v.play().catch(function(){});v.focus();});
-    v.addEventListener('ended',function(){cc=Array.prototype.filter.call(v.textTracks,function(t){return t.mode==='showing';});cc.forEach(function(t){t.mode='disabled';});v.controls=false;v.muted=true;v.loop=true;bar.hidden=false;v.currentTime=0;v.play().catch(function(){});});
+    // At the end the film leaves the full screen it was watched in, goes back to the silent loop, and the focus returns to
+    // the button. The loop starts only once full screen has closed: started during it, Safari's engine can stay at 0:00.
+    v.addEventListener('ended',function(){
+      var had=d.activeElement===v;
+      cc=Array.prototype.filter.call(v.textTracks,function(t){return t.mode==='showing';});cc.forEach(function(t){t.mode='disabled';});
+      v.controls=false;v.muted=true;bar.hidden=false;
+      var back=function(){v.loop=true;v.currentTime=0;v.play().catch(function(){});if(had)wb.focus({preventScroll:true});};
+      if(d.fullscreenElement===v)d.exitFullscreen().then(back,back);
+      else if(v.webkitDisplayingFullscreen&&v.webkitExitFullscreen){v.addEventListener('webkitendfullscreen',back,{once:true});v.webkitExitFullscreen();}
+      else back();
+    });
     v.addEventListener('play',set);v.addEventListener('pause',set);
     bar.appendChild(pb);bar.appendChild(wb);frame.appendChild(bar);
     var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});
@@ -102,6 +112,14 @@ const EXTRA_CSS = `
 [data-watching]>.sa-film{object-fit:contain}
 .sa-film:fullscreen{object-fit:contain}
 [data-parallax-layer=hero][data-watching]{animation:none;top:0}
+/* Without script nothing can tell when the film is being watched: it always has a frame of its own shape, still and whole. */
+@media (scripting:none){[data-parallax-frame]:has(>[data-parallax-layer=hero]){aspect-ratio:16/9}.sa-film{object-fit:contain}[data-parallax-layer=hero]{animation:none;top:0}}
+/* The menu scrolls sideways, which would cut a focus frame drawn outside its links. */
+nav[aria-label=Sections]{scroll-padding-inline:0 56px}
+nav[aria-label=Sections] :focus-visible{outline-offset:-3px}
+/* At a very large text size the longest words break instead of widening their column past the screen. */
+main{overflow-wrap:anywhere}
+@media print{.sa-film-bar,.sa-rail-btn{display:none}}
 @media (max-width:35.99rem){nav[aria-label=Sections]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}nav[aria-label=Sections] ul{width:max-content;padding-right:44px}}
 @media (min-width:35rem) and (max-width:47.99rem){#next-steps [data-motif-lane]{height:18rem}#next-steps [data-motif-lane] svg{width:84%;left:30%}}
 `;
@@ -239,15 +257,18 @@ export function writeArtifact({ clientDir, cssFile, html, outDir, swap = {} }) {
   }
   const OFFLINE = 'Offline edition · generated ';
   if (!html.includes(OFFLINE)) throw new Error('Artifact edition: the footer line it renames has changed');
+  // The offline edition names the limit of its request field; here the field has none (ARTIFACT_SCRIPT).
+  const LIMIT = ' Up to 4,000 characters.';
+  if (!html.includes(LIMIT)) throw new Error('Artifact edition: the sentence about the request field it removes has changed');
   // Shown inside a frame, where most other sites refuse to open: links that leave get their own tab.
-  const body = html.replace(OFFLINE, 'One-page edition · ').replace(/<a href="https:/g, '<a target="_blank" href="https:').replace(/<track\b[^>]*>/g, '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => {
+  const body = html.replace(OFFLINE, 'One-page edition · ').replace(LIMIT, '').replace(/<a href="https:/g, '<a target="_blank" href="https:').replace(/<track\b[^>]*>/g, '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => {
     const real = swap[path] ?? path;
     const name = real.split('/').pop();
     files.set(`media/${name}`, join(clientDir, real));
     return `${attr}="media/${name}"`;
   });
   // The host's reset is unlayered, so it outranks the site's layered CSS: restate the body basics.
-  const fix = ':root{color-scheme:dark;--font-sans:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"Geist Mono","Geist Mono Variable",ui-monospace,Menlo,monospace}body{background:var(--color-onyx);color:var(--color-ivory);font-family:var(--font-sans);font-size:16px;line-height:1.5}';
+  const fix = ':root{color-scheme:dark;--font-sans:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"Geist Mono","Geist Mono Variable",ui-monospace,Menlo,monospace}body{background:var(--color-onyx);color:var(--color-ivory);font-family:var(--font-sans);font-size:1rem;line-height:1.55}';
   const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="${ARTIFACT_FONTS}">`;
   const page = `<!DOCTYPE html>
 <html lang="en-GB" dir="ltr">

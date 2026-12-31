@@ -207,6 +207,7 @@ export default function ProjectBuilderPage() {
       if (Object.keys(errs).length) return goTo(s.id, errs);
     }
     if (!draft.consent) return showErrors({ consent: 'Please confirm you agree so we can respond.' });
+    setErrors({});
     setSubmitting(true);
     setResult(null);
     track({ name: 'enquiry_submit_attempt', props: { service_count: draft.intent.services.length, source_route: '/start-a-project' } });
@@ -344,7 +345,7 @@ export default function ProjectBuilderPage() {
                   </>
                 ) : null}
 
-                {step.id === 'review' ? <Review draft={draft} onEdit={(id) => goTo(id)} consent={draft.consent} onConsent={(v) => patch('consent', v)} consentError={e('consent')} /> : null}
+                {step.id === 'review' ? <Review draft={draft} onEdit={(id) => goTo(id)} consent={draft.consent} onConsent={(v) => patch('consent', v)} consentError={draft.consent ? undefined : e('consent')} /> : null}
               </div>
 
               {result && result.kind !== 'validation' ? (

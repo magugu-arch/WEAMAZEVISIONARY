@@ -44,8 +44,8 @@
    (src/lib/parallax.ts). Frames and their ancestors must not be scroll containers: use
    overflow: clip, not hidden, on sections that contain one. A sideways rail of pictures
    carries the frame on its wrapper, outside the scroller. */
-:root { --wv-depth: 22%; --wv-parallax: 20px; --wv-hero-shift: calc(2 * var(--wv-parallax)); }
-@media (min-width: 48rem) { :root { --wv-parallax: 32px; } }
+:root { --wv-depth: 22%; --wv-parallax: 20px; --wv-hero-shift: 40px; } /* plain lengths: the script version reads them */
+@media (min-width: 48rem) { :root { --wv-parallax: 32px; --wv-hero-shift: 64px; } }
 @media (min-width: 64rem) { :root { --wv-parallax: 44px; --wv-hero-shift: 24%; } }
 
 [data-parallax-frame] { view-timeline: --wv-frame block; view-timeline-inset: 0px; } /* not scroll-padding */
@@ -148,3 +148,5 @@ a:focus-visible > .wv-card-title { outline: var(--wv-focus); outline-offset: 3px
 @media print, (prefers-reduced-motion: reduce) {
   [data-parallax-layer], [data-parallax-text], [data-parallax-text] > * { translate: none !important; }
 }
+/* On paper nothing is scrolled into view, so nothing may wait for it. */
+@media print { [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; } }

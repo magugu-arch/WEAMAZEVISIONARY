@@ -38,7 +38,7 @@ for (const c of CASES) {
     for (const h of ['Challenge', 'Insight', 'Idea', 'Execution']) await expect(page.getByRole('heading', { name: h, exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: c.board })).toBeVisible();
     await expect(page.getByText(c.firstLine, { exact: true })).toBeVisible();
-    await expect(page.getByText(/To be checked against the final mix/)).toBeVisible();
+    await expect(page.getByText(/to be checked/i)).toHaveCount(0); // the studio's own to-do
 
     const open = page.getByRole('button', { name: /^Open image 1 of 1/ }).first();
     await open.click();

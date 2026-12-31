@@ -46,6 +46,7 @@
 /* Skip link */
 .skip-link { position: fixed; left: var(--wv-margin); top: 12px; z-index: 100; transform: translateY(-160%); background: var(--color-gold); color: var(--color-onyx); padding: 12px 16px; font-weight: 500; }
 .skip-link:focus-visible { transform: none; outline-color: var(--color-ivory); }
+@media print { .skip-link { display: none; } } /* a fixed element is printed on every sheet */
 
 /* Long-form editorial prose */
 .prose-wv { max-width: 68ch; }
@@ -63,7 +64,14 @@
   .surface-dark, .surface-raised { --text-2: var(--color-ivory); --rule: color-mix(in srgb, var(--color-ivory) 40%, transparent); }
   .surface-light { --text-2: var(--color-onyx); --rule: color-mix(in srgb, var(--color-onyx) 50%, transparent); }
 }
-@media (forced-colors: active) { :focus-visible { outline-color: Highlight; } }
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .btn-primary { border: 1px solid ButtonText; } /* its fill, which gives it its shape, is taken away */
+  /* The wash under the header over the hero film is taken away too, so the header gets a ground of its own. */
+  header:has(> [data-header-scrim]) { background: Canvas; }
+  /* The wordmark's Ivory letters follow the theme, as the surface behind them does. */
+  :is(.wv-glass, header:has(> [data-header-scrim]), header.bg-onyx, footer) svg path[fill="var(--color-ivory)"] { fill: CanvasText; }
+}
 
 /* Primary action: Gold on dark surfaces, Onyx on light surfaces (CI §15). */
 .btn-primary { background: var(--color-gold); color: var(--color-onyx); }
@@ -90,7 +98,8 @@
 [data-sa-rail] { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 
 /* Hero scrim (lg+). The copy is anchored bottom-left with fixed padding, so the scrim is
-   anchored the same way, in px: a bottom wash, and a left wash masked to the copy band.
+   anchored the same way, in rem so it grows with the text: a bottom wash, and a left wash
+   masked to the copy band.
    The film stays clear above and to the right of the copy. Calibrated so every line of
    copy keeps ≥ 4.5:1 against a pure-white frame — the worst case, since the film has
    near-white interior frames (measured p99 luminance 0.998). Verified across sizes and
@@ -98,9 +107,9 @@
 .wv-hero-scrim-b {
   background: linear-gradient(to top,
     color-mix(in srgb, var(--color-onyx) 86%, transparent) 0,
-    color-mix(in srgb, var(--color-onyx) 70%, transparent) 200px,
-    color-mix(in srgb, var(--color-onyx) 40%, transparent) 520px,
-    transparent 760px);
+    color-mix(in srgb, var(--color-onyx) 70%, transparent) 12.5rem,
+    color-mix(in srgb, var(--color-onyx) 40%, transparent) 32.5rem,
+    transparent 47.5rem);
 }
 .wv-hero-scrim-l {
   /* Stops follow the container's content edge, which is centred on screens wider than the grid. */
@@ -108,11 +117,11 @@
   background: linear-gradient(to right,
     color-mix(in srgb, var(--color-onyx) 82%, transparent) 0,
     color-mix(in srgb, var(--color-onyx) 82%, transparent) var(--x),
-    color-mix(in srgb, var(--color-onyx) 72%, transparent) calc(var(--x) + 520px),
-    color-mix(in srgb, var(--color-onyx) 40%, transparent) calc(var(--x) + 900px),
-    transparent calc(var(--x) + 1240px));
-  -webkit-mask-image: linear-gradient(to top, #000 0, #000 600px, transparent 840px);
-  mask-image: linear-gradient(to top, #000 0, #000 600px, transparent 840px);
+    color-mix(in srgb, var(--color-onyx) 72%, transparent) calc(var(--x) + 32.5rem),
+    color-mix(in srgb, var(--color-onyx) 40%, transparent) calc(var(--x) + 56.25rem),
+    transparent calc(var(--x) + 77.5rem));
+  -webkit-mask-image: linear-gradient(to top, #000 0, #000 37.5rem, transparent 52.5rem);
+  mask-image: linear-gradient(to top, #000 0, #000 37.5rem, transparent 52.5rem);
 }
 @media (prefers-contrast: more) {
   .wv-hero-scrim-b { background: color-mix(in srgb, var(--color-onyx) 80%, transparent); }

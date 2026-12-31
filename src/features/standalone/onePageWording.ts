@@ -16,6 +16,3 @@ export const ON_THIS_PAGE: Readonly<Record<string, string>> = { '/start-a-projec
 
 export const onePageText = (text: string) => WORDING.reduce((t, [from, to]) => t.replace(from, to), text);
 export const onePageWordingSources = WORDING.map(([from]) => from);
-
-/** The scripts of five films still carry this reminder for the studio; it is not for readers here. */
-export const withoutReminder = (note: string) => note.replace(' To be checked against the final mix.', '');

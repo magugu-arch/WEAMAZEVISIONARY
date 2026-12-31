@@ -319,3 +319,20 @@ test('“Skip to content” moves past the menu and adds nothing to the history'
   expect(await page.evaluate(() => window.history.length)).toBe(steps);
 });
 
+test('in a low window every service in the menu can be reached; in an ordinary one the menu does not scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1093, height: 500 });
+  await page.goto('/studio', { waitUntil: 'load' });
+  const button = page.locator('header').getByRole('button', { name: 'Services' });
+  await button.click();
+  const panel = page.locator(`[id="${await button.getAttribute('aria-controls')}"]`);
+  const last = panel.getByRole('link', { name: /Digital Innovation/ });
+  await last.focus();
+  await expect.poll(() => last.evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(500);
+  await panel.evaluate((e) => { e.scrollTop = 0; });
+  await panel.hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => last.evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(500);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await panel.evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
+});

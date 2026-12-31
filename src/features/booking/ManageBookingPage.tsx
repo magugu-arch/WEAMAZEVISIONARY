@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { AvailableSlot, BookingConfirmation, BookingStatus } from '@shared/booking';
 import { formatDay, formatTime, prettyZone, zoneLabel } from '@shared/timezone';
@@ -18,13 +18,15 @@ type Booking = BookingStatus & { timeZone: string };
 export default function ManageBookingPage() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
-  const [state, setState] = useState<{ s: 'loading' } | { s: 'missing'; message: string } | { s: 'ready'; booking: Booking; mock: boolean }>({ s: 'loading' });
+  const [state, setState] = useState<{ s: 'loading' } | { s: 'missing' | 'failed'; message: string } | { s: 'ready'; booking: Booking; mock: boolean }>({ s: 'loading' });
   const [mode, setMode] = useState<'view' | 'reschedule' | 'confirm-cancel'>('view');
   const [slot, setSlot] = useState<AvailableSlot | null>(null);
   const [tz, setTz] = useState('UTC');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Without the private link there is nothing to look up: say so instead of asking the server.
@@ -38,10 +40,12 @@ export default function ManageBookingPage() {
       const res = await apiRequest<{ booking: Booking; mode: string }>(`/api/booking/manage?token=${encodeURIComponent(token)}`);
       if (!alive) return;
       if (res.ok) { setState({ s: 'ready', booking: res.data.booking, mock: res.data.mode === 'mock' }); setTz(res.data.booking.timeZone); }
-      else setState({ s: 'missing', message: res.kind === 'not_found' ? 'This link is invalid, has expired or the booking was already cancelled.' : res.message });
+      else if (res.kind === 'not_found') setState({ s: 'missing', message: 'This link is invalid, has expired or the booking was already cancelled.' });
+      // The booking may well be there: only the answer is missing.
+      else setState({ s: 'failed', message: res.status === 0 ? 'We could not reach the server. Check your connection and try again.' : res.message });
     })();
     return () => { alive = false; };
-  }, [token]);
+  }, [token, attempt]);
 
   /** Opens a part of the page and takes the visitor to it: the buttons just pressed are gone. */
   const open = (next: typeof mode, done: typeof message = null) => {
@@ -89,12 +93,22 @@ export default function ManageBookingPage() {
       <PageHeader eyebrow="Your booking" title="Manage your call." />
       <Section spacing="tight" className="pt-0 md:pt-0">
         <Container>
-          <div className="max-w-3xl space-y-8">
+          <div ref={bodyRef} tabIndex={-1} className="max-w-3xl space-y-8 outline-none">
             {state.s === 'loading' ? <p className="t-small text-2 flex items-center gap-3" role="status"><Spinner /> Loading your booking…</p> : null}
             {state.s === 'missing' ? (
               <>
                 <Alert tone="error" title="Booking not found"><p>{state.message}</p></Alert>
                 <ButtonLink to="/book-a-call" variant="secondary">Book a new call</ButtonLink>
+              </>
+            ) : null}
+            {state.s === 'failed' ? (
+              <>
+                <Alert tone="error" title="Your booking could not be loaded"><p>{state.message}</p></Alert>
+                <div className="flex flex-wrap gap-3">
+                  {/* The button goes when it is pressed, so the focus moves to the part of the page that the answer appears in. */}
+                  <Button variant="secondary" onClick={() => { bodyRef.current?.focus({ preventScroll: true }); setState({ s: 'loading' }); setAttempt((n) => n + 1); }}>Try again</Button>
+                  <ButtonLink to="/contact" variant="secondary">Contact us</ButtonLink>
+                </div>
               </>
             ) : null}
             {state.s === 'ready' ? (

@@ -30,7 +30,7 @@ How to put the WeAmaze Visionary website online on Hostinger, for visitors world
 | **Storage** | Enquiries are saved as private JSON files (the "lead store"), with a queue (the "outbox") that delivers email and CRM notifications and retries them if a provider is down. No database. |
 | **Outside services** | All optional, and all called from the server only: **Resend** (email notifications), a **CRM webhook** (sends each enquiry to your CRM, signed with a secret). Both have 10-second timeouts and automatic retries. |
 | **AI integrations** | **None.** The website does not call any AI service (no OpenAI, Anthropic or similar API, and no AI keys anywhere in the code). AI is part of the studio's work, not of the website's code. |
-| **Size** | About 270 MB of built site, mostly films and images. The web hosting package (section 13) is about 237 MB, because it leaves out the small film files that only the offline edition uses, already inside it |
+| **Size** | About 300 MB of built site, mostly films and images. The web hosting package (section 13) is about 250 MB as a zip file, because it leaves out the small film files that only the offline edition uses, already inside it |
 
 ## 2. Which Hostinger hosting, and why
 
@@ -456,7 +456,7 @@ Every enquiry is in your inbox. The saved files are in File Manager under `weama
 
 ### Testing the web hosting package
 
-`scripts/compare-form-servers.mjs` sends 68 cases (valid forms, every kind of mistake, attacks, double sends) to the Node server and the PHP handler and fails on any difference in the replies or the saved answers. `playwright.hostinger.config.ts` runs the three forms end to end in a browser, on desktop and phone, against a running copy of the package, and checks the address rules, the caching and the offline edition. Both need a **test copy** with the limits relaxed, because a test types faster than a person: in its `api/config.local.php`, set `rate_limit_max` and `global_limit_max` to 1000 and `min_form_seconds` to 0. Never use those values on the live site.
+`scripts/compare-form-servers.mjs` sends 70 cases (valid forms, every kind of mistake, attacks, double sends) to the Node server and the PHP handler and fails on any difference in the replies or the saved answers. `playwright.hostinger.config.ts` runs the three forms end to end in a browser, on desktop and phone, against a running copy of the package, and checks the address rules, the caching and the offline edition. Both need a **test copy** with the limits relaxed, because a test types faster than a person: in its `api/config.local.php`, set `rate_limit_max` and `global_limit_max` to 1000 and `min_form_seconds` to 0. Never use those values on the live site.
 
 **20 November 2026, the package:** on Apache with PHP 8.3, no differences in 62 cases, 14 of 14 browser tests passed, and all 31 pages and 167 links and assets loaded. (PHP 7.4 and 8.4 were tested on 16 November; the PHP program has not changed since.) The address rules were also run on a LiteSpeed server (OpenLiteSpeed 1.9.4) and on Apache set to add the slash to folder addresses by itself, as Hostinger's server does: 48 and 14 requests for folders with no page, every one answered "not found", none redirected in a circle.
 
@@ -489,10 +489,24 @@ The package was not run against the live site: that follows the owner's upload. 
 
 **31 December 2026, the package with parallax on the text too:** text now moves a little faster than the page as it comes up from the lower edge and as it leaves under the header, so it seems to lie in front of the pictures. In the middle of the screen, where it is read, it stands still, exactly where it stood before (none of 5,031 words compared has moved). Lines part a little at the edges and never cross. Films, storyboards, forms, buttons outside a text block, the header and the footer stay still, and with "reduce motion" switched on, or on paper, nothing moves. An independent review found twelve faults in the first version, all corrected; the spacing of every moving line on all 32 pages and in the one-page edition is now tested at five screen sizes. It was also tested in Firefox and in WebKit, the engine of Safari, with `playwright.engines.config.ts`. Firefox does it with a small script; the one-page edition has none, so it stands still there. On a phone slowed down four times, Chrome's engine drew every frame on time, as before. WebKit, tested without a graphics chip, drew the home page and the Work page more slowly than before (about 36 and 56 frames a second at phone size, where it was about 42 and 60); no iPhone or Mac was at hand to measure. On Apache with PHP 8.3: 1,139 links, images, films and captions answered; 496 links clicked and 304 buttons and choices pressed at desktop and phone size without a fault; no differences between the two form servers in 68 cases; 30 of 30 browser tests on the package, with 191 browser tests, 6 tests of the one-page Artifact edition and 139 unit tests on the project.
 
+**31 December 2026, the corrected package (this replaces the one above):** a review of the whole site found 33 errors, all corrected, and a second, independent review of the corrections found ten more points, also corrected. The ones a visitor could meet:
+
+- **Printing:** blocks not yet scrolled into view printed blank, and the header and "Skip to content" were printed over the text of every sheet.
+- **Storyboards full screen:** they opened smaller than in the page and could not be enlarged on a phone. They now open larger at every window size, scroll where the screen is low, and can be enlarged with two fingers.
+- **Forms:** the call request kept nothing if the visitor read the privacy notice and came back; a text that reached its limit was cut without a word; phone numbers that start with a bracket were refused; a consent error stayed after the box was ticked. On the page for managing a booking, a lost connection was reported as "Booking not found".
+- **Services menu:** in a low window its last services could not be reached.
+- **Hero:** with a larger text size set in the browser, the copy ran past its dark wash.
+- **Without JavaScript**, buttons that need it are no longer shown. **In contrast themes**, the main buttons keep an outline and the name in the logo can be read.
+- **Wording:** "AI solutions" and "3D & motion" keep their capitals; an internal reminder ("To be checked against the final mix") is gone from five film scripts; the Contact and Book a call pages no longer promise a choice of times while online scheduling is not connected. Two sentences in the privacy and cookie notices now match what the site does; they await the owner's confirmation, so both pages still show the date of the last approval.
+- **One-page edition:** the film leaves full screen at its end and the silent loop starts again, services and articles are headings, the focus frame in the menu is whole, and very large text stays on the screen.
+- **Sitemap dates** now move only when a page's words, links or pictures change. The date on 13 pages is that of this correction.
+
+Apart from the corrected sentences, nothing has moved: 5,031 pieces of text and 1,542 elements stand where they stood on three screen sizes. On Apache with PHP 8.3: 1,139 links, images, films and captions answered; 496 links clicked and 306 buttons and choices pressed at desktop and phone size without a fault; no differences between the two form servers in 70 cases; 30 of 30 browser tests on the package, with 216 browser tests, 6 tests of the one-page Artifact edition and 161 unit tests on the project. The moving text, the forms, the image viewer and the one-page edition were also tested in Firefox and in WebKit, the engine of Safari; printing only in Chromium. No iPhone or Mac was at hand.
+
 **Servers:** the package is for Hostinger web hosting (LiteSpeed) and for Apache. It is not for OpenLiteSpeed, which some VPS control panels install: that server applies its own folder redirects unpredictably, so a page address asked for with a trailing slash can start redirecting in a circle. On a VPS, use the Docker setup in section 8.
 
 ## Before going live
 
-- Choose Hostinger as the host and confirm the privacy notice's "Where it goes" section (Hostinger, United Kingdom), with the other items it marks "to be confirmed".
-- Set up Resend so enquiries are emailed to you (section 7).
+- Confirm the privacy notice's "Where it goes" section (Hostinger, United Kingdom), with the other items it marks "to be confirmed".
+- Only on a VPS or as a Node.js app (sections 8 and 10): set up Resend so enquiries are emailed to you (section 7). On web hosting the form handler already emails them (section 13); it needs only the sender mailbox from step 3 of its Upload list.
 - After going live, check a page on your phone, send a test enquiry, and confirm the certificate in the browser's address bar.

@@ -13,7 +13,7 @@ import { publicEmail, settings } from '@/content/settings';
 import { studioFilm } from '@/content/film';
 import type { InsightBlock } from '@/content/types';
 import { pad2, withStop } from '@/lib/format';
-import { ON_THIS_PAGE, onePageText, withoutReminder } from './onePageWording';
+import { ON_THIS_PAGE, onePageText } from './onePageWording';
 
 /**
  * The offline edition: one self-contained HTML document (see scripts/standalone.mjs)
@@ -143,7 +143,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
           </div>
         </section>
 
-        <section aria-labelledby="statement-title" className="surface-dark relative overflow-clip py-20 md:py-28">
+        <section id="studio" aria-labelledby="statement-title" className="surface-dark relative overflow-clip py-20 md:py-28">
           <div className="wv-container">
             {/* From xl the ascent line has its own lane; text keeps to columns 1–9. */}
             <div className="wv-grid">
@@ -179,7 +179,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                   <summary className="flex cursor-pointer list-none items-start gap-5 py-6 [&::-webkit-details-marker]:hidden md:gap-8">
                     <span className="t-meta text-2 pt-1.5">{pad2(i + 1)}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="t-h3 flex items-center gap-3"><ServiceIcon slug={s.slug} size={24} />{s.name}</span>
+                      <span role="heading" aria-level={3} className="t-h3 flex items-center gap-3"><ServiceIcon slug={s.slug} size={24} />{s.name}</span>
                       <span className="text-2 mt-2 block max-w-[52ch]">{s.descriptor}</span>
                     </span>
                     <span aria-hidden="true" className="sa-plus mt-1 text-xl leading-none">+</span>
@@ -188,17 +188,17 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                     <div className="md:col-span-7">
                       <p className="t-body-lg">{s.outcome}</p>
                       {s.problem.map((p, j) => <p key={j} className="text-2 mt-4">{p}</p>)}
-                      <h3 className="t-label text-2 mt-8">How it works</h3>
+                      <h4 className="t-label text-2 mt-8">How it works</h4>
                       <ol role="list" className="mt-3 border-t border-rule">
                         {s.process.map((p, j) => <li key={p.stage} className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[2rem_10rem_1fr] sm:gap-4"><span className="t-meta text-2">{pad2(j + 1)}</span><span className="font-medium">{p.stage}</span><span className="t-small text-2">{p.detail}</span></li>)}
                       </ol>
                     </div>
                     <div className="md:col-span-5">
-                      <h3 className="t-label text-2">Deliverables</h3>
+                      <h4 className="t-label text-2">Deliverables</h4>
                       {s.deliverables.map((g) => (
                         <div key={g.group} className="mt-4"><p className="font-medium">{g.group}</p><ul className="t-small text-2 mt-2 list-disc space-y-1 pl-5">{g.items.map((x) => <li key={x}>{x}</li>)}</ul></div>
                       ))}
-                      <h3 className="t-label text-2 mt-8">Scope boundaries</h3>
+                      <h4 className="t-label text-2 mt-8">Scope boundaries</h4>
                       <ul className="t-small text-2 mt-2 space-y-2">{s.boundaries.map((b) => <li key={b} className="border-l border-rule-strong pl-3">{b}</li>)}</ul>
                     </div>
                   </div>
@@ -325,7 +325,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                       <div className="grid gap-8 pb-6 md:grid-cols-2">
                         <div>
                           <ol role="list" className="space-y-2">{p.film.script.map((l) => <li key={l.start} className="grid grid-cols-[3rem_1fr] gap-3"><span className="t-meta text-2">{Math.floor(l.start / 60)}:{String(Math.floor(l.start % 60)).padStart(2, '0')}</span><span>{l.line}</span></li>)}</ol>
-                          <p className="t-caption text-2 mt-4">{withoutReminder(p.film.scriptNote)}</p>
+                          <p className="t-caption text-2 mt-4">{p.film.scriptNote}</p>
                         </div>
                         <ol role="list" className="space-y-2">{p.film.shots.map((x) => <li key={x.start} className="t-small text-2 grid grid-cols-[3rem_1fr] gap-3"><span className="t-meta">{Math.floor(x.start / 60)}:{String(Math.floor(x.start % 60)).padStart(2, '0')}</span><span><span className="font-medium text-ivory">{withStop(x.title)}</span> {x.description}</span></li>)}</ol>
                       </div>
@@ -362,7 +362,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
           </div>
         </section>
 
-        <section id="studio" aria-labelledby="ai-title" className="surface-dark py-20 md:py-28">
+        <section aria-labelledby="ai-title" className="surface-dark py-20 md:py-28">
           <div className="wv-container grid gap-12 lg:grid-cols-12 lg:gap-6">
             <div className="lg:col-span-5"><Picture id="reviewing-gold-line-artwork" ratio="4 / 5" parallax /></div>
             <div className="lg:col-span-6 lg:col-start-7 lg:self-center" data-parallax-text="group">
@@ -417,7 +417,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
               {publishedInsights.map((a) => (
                 <details key={a.slug} className="sa-details border-b border-rule">
                   <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-6 [&::-webkit-details-marker]:hidden">
-                    <span><span className="t-label text-gold block">{a.category} · {readingMinutes(a)} min read</span><span className="t-h3 mt-3 block">{a.title}</span><span className="text-2 t-small mt-2 block max-w-[64ch]">{a.summary}</span></span>
+                    <span><span className="t-label text-gold block">{a.category} · {readingMinutes(a)} min read</span><span role="heading" aria-level={3} className="t-h3 mt-3 block">{a.title}</span><span className="text-2 t-small mt-2 block max-w-[64ch]">{a.summary}</span></span>
                     <span aria-hidden="true" className="sa-plus mt-1 text-xl leading-none">+</span>
                   </summary>
                   <div className="pb-10"><Text blocks={a.body} /></div>
@@ -448,7 +448,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                       </div>
                       <div>
                         <label htmlFor="sa-body" className="t-small font-medium">Your request</label>
-                        <p id="sa-body-hint" className="t-small text-2 mt-1">What you want to make, who it is for and any timing that matters.</p>
+                        <p id="sa-body-hint" className="t-small text-2 mt-1">What you want to make, who it is for and any timing that matters. Up to 4,000 characters.</p>
                         <textarea id="sa-body" name="body" rows={6} maxLength={4000} aria-describedby="sa-body-hint" className="mt-2 w-full border border-rule-strong bg-transparent px-3 py-3 text-ivory" />
                       </div>
                       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

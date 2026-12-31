@@ -125,3 +125,100 @@ test('link previews (WhatsApp, iMessage, Android) get complete Open Graph image 
   expect(home).toContain('"duration":"PT1M45S"');
   expect(home).toContain('kind="captions"');
 });
+
+test('a board is never smaller full screen than in the page, can be enlarged with two fingers, and says what happens', async ({ browser }) => {
+  const path = '/work/digitfms-nothing-moves-unseen';
+  const drawn = (el: Element) => { // the picture itself, without the empty space around it
+    const i = el as HTMLImageElement; const b = i.getBoundingClientRect();
+    return Math.min(b.width, (b.height * i.naturalWidth) / i.naturalHeight);
+  };
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1366, 633], [1280, 585], [812, 340], [375, 812]] as const) {
+    const phone = width < 900;
+    const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+    const page = await ctx.newPage();
+    await page.goto(path, { waitUntil: 'load' });
+    const board = page.getByRole('button', { name: /^Open image 1 of 1/ }).first();
+    await board.scrollIntoViewIfNeeded();
+    await expect(page.locator('figure').filter({ has: board })).toContainText('storyboard. Select to open it full screen.');
+    const inPage = await board.locator('img').evaluate(drawn);
+    await board.click();
+    const viewer = page.getByRole('dialog');
+    await expect(viewer).not.toContainText(/select to|swipe|next/i);
+    const img = viewer.locator('img');
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    expect(await img.evaluate(drawn), `${width}×${height}`).toBeGreaterThan(inPage);
+    const low = height < 700; // too low for all of the board: it scrolls to its last line, by wheel, finger or keyboard
+    const sheet = viewer.locator('figure');
+    expect(await sheet.evaluate((f) => f.scrollHeight > f.clientHeight + 1), `${width}×${height} scrolls`).toBe(low);
+    if (low) {
+      await sheet.focus();
+      await page.keyboard.press('End');
+      await expect.poll(() => img.evaluate((i) => Math.round(i.getBoundingClientRect().bottom - i.closest('figure')!.getBoundingClientRect().bottom))).toBeLessThanOrEqual(1);
+      await sheet.evaluate((f) => { f.scrollTop = 0; });
+      if (phone) {
+        const cdp = await ctx.newCDPSession(page);
+        for (const [type, y] of [['touchStart', 300], ...Array.from({ length: 10 }, (_, i) => ['touchMove', 290 - i * 10]), ['touchEnd', 0]] as [('touchStart' | 'touchMove' | 'touchEnd'), number][]) await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 400, y }] });
+      } else {
+        await img.hover();
+        await page.mouse.wheel(0, 300);
+      }
+      await expect.poll(() => sheet.evaluate((f) => f.scrollTop)).toBeGreaterThan(50);
+      await expect(viewer).toBeVisible();
+    } else if (!phone) {
+      expect(await sheet.evaluate((f) => { const [b, s] = [f.querySelector('img')!.getBoundingClientRect(), f.getBoundingClientRect()]; return Math.round(Math.abs((b.top - s.top) - (s.bottom - b.bottom))); })).toBeLessThanOrEqual(1); // centred
+    }
+    if (width < 600) {
+      // Two fingers spread on the board, then one finger moves around it: the board neither slides away nor closes.
+      const cdp = await ctx.newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x: x!, y: y!, id })) });
+      await touch('touchStart', [180, 400], [200, 400]);
+      for (let i = 1; i <= 10; i++) await touch('touchMove', [180 - i * 8, 400], [200 + i * 8, 400]);
+      await touch('touchEnd');
+      await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(1.5);
+      await expect(page.getByTestId('gallery-viewport')).toHaveCSS('touch-action', 'auto');
+      const from = await page.evaluate(() => visualViewport!.offsetLeft);
+      await touch('touchStart', [250, 400]);
+      for (let i = 1; i <= 10; i++) await touch('touchMove', [250 - i * 12, 400]);
+      await touch('touchEnd');
+      await expect.poll(() => page.evaluate(() => visualViewport!.offsetLeft)).toBeGreaterThan(from);
+      await expect(viewer).toBeVisible();
+      expect(await img.evaluate((i) => i.closest('.will-change-transform')!.getBoundingClientRect().left)).toBeCloseTo(0, 0);
+    }
+    await ctx.close();
+  }
+});
+
+test('a tap while an image is still sliding never leaves it between two places', async ({ page }) => {
+  await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'load' });
+  await page.getByRole('button', { name: /^Open image 1 of ([2-9]|\d\d)/ }).first().click();
+  const viewer = page.getByRole('dialog');
+  const box = (await page.getByTestId('gallery-viewport').boundingBox())!;
+  await viewer.getByRole('button', { name: 'Next' }).click();
+  await page.waitForTimeout(60);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const track = page.getByTestId('gallery-viewport').locator('> div');
+  await expect.poll(() => track.evaluate((t) => Math.round(new DOMMatrix(getComputedStyle(t).transform).m41) + t.clientWidth)).toBe(0);
+});
+
+test('the picture in the viewer can be swiped with a mouse too: sideways to the next, down to close', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'load' });
+  const drag = async (dx: number, dy: number) => {
+    const box = (await page.getByTestId('gallery-viewport').boundingBox())!;
+    const [x, y] = [box.x + box.width * 0.6, box.y + box.height * 0.4];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x + dx * i, y + dy * i);
+    await page.mouse.up();
+  };
+  const viewer = page.getByRole('dialog');
+  await page.getByRole('button', { name: /^Open image 1 of ([2-9]|\d\d)/ }).first().click();
+  await drag(-30, 0);
+  await expect(viewer.getByText(/^Image 2 of/)).toBeVisible();
+  await page.waitForTimeout(600);
+  await drag(0, 30);
+  await expect(viewer).toBeHidden();
+  await page.getByRole('button', { name: /^Open image 1 of 1/ }).first().click();
+  await drag(0, 30);
+  await expect(viewer).toBeHidden();
+});

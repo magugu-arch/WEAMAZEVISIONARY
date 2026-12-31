@@ -15,11 +15,24 @@ describe('sitemap dates follow real changes only', () => {
     expect(pageFingerprint(page({ footer: 'YouTube LinkedIn' }))).toBe(base); // footer links
   });
 
+  it('ignores how the page looks and moves', () => {
+    const base = pageFingerprint(page());
+    expect(pageFingerprint(page({ main: '<h1 class="t-h1" data-parallax-text="lead">Work</h1><p style="opacity:1">Films.</p>' }))).toBe(base);
+    expect(pageFingerprint(page({ main: '<div data-parallax-text><div><h1>Work</h1></div><p><span>Films.</span></p></div>' }))).toBe(base);
+    for (const p of ['<em>Films</em>.', 'Films<!-- -->.', '<b>Fil</b>ms.']) expect(pageFingerprint(page({ main: `<h1>Work</h1><p>${p}</p>` })), p).toBe(base);
+  });
+
   it('notices a change to what the page says', () => {
     const base = pageFingerprint(page());
     expect(pageFingerprint(page({ title: 'Our work | WeAmaze Visionary' }))).not.toBe(base);
     expect(pageFingerprint(page({ main: '<h1>Work</h1><p>Films and apps.</p>' }))).not.toBe(base);
     expect(pageFingerprint(page({ ld: '{"@type":"VideoObject"}' }))).not.toBe(base);
+    const media = (a: string, b: string, c: string) => pageFingerprint(page({ main: `<h1>Work</h1><a href="${a}"><img src="/images/${b}.jpg" alt="${c}" /></a><p>Films.</p>` }));
+    const pictured = media('/work', 'truck', 'A truck at dawn');
+    expect(pictured).not.toBe(base);
+    expect(media('/services', 'truck', 'A truck at dawn')).not.toBe(pictured); // where a link leads
+    expect(media('/work', 'depot', 'A truck at dawn')).not.toBe(pictured); // which picture
+    expect(media('/work', 'truck', 'A truck at night')).not.toBe(pictured); // its description
   });
 
   it('keeps a date while a page is unchanged, and dates a changed or new page today', () => {

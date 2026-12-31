@@ -123,7 +123,6 @@ export function RequestComposer({ to }: { to: string }) {
   };
 
   const conflict = result?.ok === false && result.kind === 'conflict';
-  const left = MAX - draft.message.length;
   const mailLink = (label: string) => (
     <a href={mail.href} onClick={() => void onMail()} className="t-small inline-flex min-h-11 items-center gap-2 font-medium underline-offset-4 hover:underline">
       <Icon as={Mail} size={16} /> {label}
@@ -173,11 +172,7 @@ export function RequestComposer({ to }: { to: string }) {
           {draft.topic === 'partnership' ? (
             <TextArea label="Capability you need" name="capability" rows={3} hint="For example: AI-assisted film production, motion design or web build support." value={draft.capability} onChange={(e) => set('capability', e.target.value)} maxLength={600} />
           ) : null}
-          <div>
-            <TextArea label="Your request" name="message" required rows={8} hint={`${HINTS[draft.topic]} Please keep confidential details for a later conversation.`} value={draft.message} onChange={(e) => set('message', e.target.value)} error={errors.message} maxLength={MAX} />
-            <p aria-hidden="true" className={`t-meta mt-2 text-right ${left < 200 ? 'text-ivory' : 'text-2'}`}>{draft.message.length.toLocaleString('en-GB')} / {MAX.toLocaleString('en-GB')}</p>
-            <p role="status" className="sr-only">{left < 200 ? `${left} characters left` : ''}</p>
-          </div>
+          <TextArea label="Your request" name="message" required rows={8} hint={`${HINTS[draft.topic]} Please keep confidential details for a later conversation.`} value={draft.message} onChange={(e) => set('message', e.target.value)} error={errors.message} maxLength={MAX} count="always" />
           <Checkbox name="consent" checked={consent} onChange={setConsent} error={errors.consent} label={<>I agree that WeAmaze Visionary may use these details to respond. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
           {result && !result.ok && result.kind !== 'validation' ? (
             <Alert tone="error" title={conflict ? 'An earlier version was already sent' : 'Your request has not been sent'}>

@@ -13,7 +13,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { serviceName } from '@/content/serviceIndex';
 import { track } from '@/lib/analytics';
-import { apiRequest, newIdempotencyKey, timeSpent } from '@/lib/api';
+import { apiRequest, newIdempotencyKey, pageOpenedAt, timeSpent } from '@/lib/api';
 import type { ApiResult } from '@/lib/api';
 import { Icon } from '@/lib/icon';
 import { PageHeader } from '../shared/PageHeader';
@@ -55,7 +55,7 @@ export default function BookingPage() {
         crumbs={[{ label: 'Home', to: '/' }, { label: 'Book a call', to: '/book-a-call' }]}
         eyebrow="Book a call"
         title="Start with a conversation."
-        intro="A discovery call is a chance to talk through your idea, objectives and constraints, and agree sensible next steps. Times are always shown in your own time zone."
+        intro="A discovery call is a chance to talk through your idea, objectives and constraints, and agree sensible next steps."
       />
       <Section spacing="tight" className="pt-0 md:pt-0">
         <Container>
@@ -235,19 +235,34 @@ function CallRequestReceived({ reference, timeZone }: { reference: string; timeZ
   );
 }
 
-/** Production fallback while no scheduler is connected: a durable, server-accepted request — clearly not a booking. */
+const CALL_KEY = 'wv:call-request';
+const EMPTY_CALL = { name: '', email: '', organisation: '', timeZone: '', windows: [] as string[], topic: '' as '' | IntentOption, notes: '', consent: false };
+
+/**
+ * Production fallback while no scheduler is connected: a durable, server-accepted request — clearly not a booking.
+ * The draft is kept in session storage (this tab only) until it is sent; consent is asked again each time.
+ */
 export function CallRequestForm() {
-  const [form, setForm] = useState({ name: '', email: '', organisation: '', timeZone: '', windows: [] as string[], topic: '' as '' | IntentOption, notes: '', consent: false });
+  const [form, setForm] = useState(EMPTY_CALL);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [hp, setHp] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ApiResult<EnquiryAccepted> | null>(null);
   const meta = useRef<{ key: string; startedAt: number } | null>(null);
+  const restored = useRef(false);
   useEffect(() => {
-    meta.current = { key: newIdempotencyKey(), startedAt: Date.now() };
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- detect browser zone after hydration
-    setForm((f) => ({ ...f, timeZone: f.timeZone || detectTimeZone() }));
+    let saved: Partial<typeof EMPTY_CALL> | null = null;
+    try { saved = JSON.parse(sessionStorage.getItem(CALL_KEY) ?? 'null') as Partial<typeof EMPTY_CALL> | null; } catch { /* storage unavailable */ }
+    // Answers that were there before are not "too fast", however soon they are sent from here.
+    meta.current = { key: newIdempotencyKey(), startedAt: saved?.email ? pageOpenedAt() : Date.now() };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the draft and the browser's zone are only known here
+    setForm((f) => ({ ...f, ...(saved ?? {}), consent: false, timeZone: saved?.timeZone || f.timeZone || detectTimeZone() }));
+    restored.current = true;
   }, []);
+  useEffect(() => {
+    if (!restored.current) return;
+    try { sessionStorage.setItem(CALL_KEY, JSON.stringify({ ...form, consent: undefined })); } catch { /* storage unavailable */ }
+  }, [form]);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = { type: 'call-request' as const, ...form, topic: form.topic || undefined };
@@ -257,6 +272,7 @@ export function CallRequestForm() {
     setSubmitting(true);
     const { key, startedAt } = meta.current!;
     const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: key, startedAt, elapsed: timeSpent(startedAt), website: hp, source: { route: '/book-a-call' }, payload } });
+    if (res.ok) try { sessionStorage.removeItem(CALL_KEY); } catch { /* ignore */ }
     setSubmitting(false);
     setResult(res);
     if (res.ok) return;

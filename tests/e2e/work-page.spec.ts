@@ -89,3 +89,24 @@ test('with JavaScript off the filters, which need it, are not shown', async ({ b
   await expect(page.locator('main article')).toHaveCount(7);
   await ctx.close();
 });
+
+test('buttons that need JavaScript are not shown without it, and are with it', async ({ browser }) => {
+  const NEED: [string, RegExp][] = [
+    ['/work/my-backyard', /^Play film/], ['/work/my-backyard', /^Copy link/],
+    ['/', /^Watch the film/], ['/contact', /^Copy email address/],
+  ];
+  for (const js of [false, true]) {
+    const ctx = await browser.newContext({ javaScriptEnabled: js });
+    const page = await ctx.newPage();
+    for (const [path, name] of NEED) {
+      await page.goto(path, { waitUntil: 'load' });
+      const button = page.locator('main').getByRole('button', { name }).first();
+      if (js) await expect(button, `${path} ${name}`).toBeVisible(); else await expect(button, `${path} ${name}`).toBeHidden();
+    }
+    await page.goto('/work/my-backyard', { waitUntil: 'load' });
+    const words = page.getByText('Select to open it full screen.').first();
+    if (js) await expect(words).toBeVisible(); else await expect(words).toBeHidden();
+    await expect(page.locator('main video').first()).toHaveAttribute('controls', '');
+    await ctx.close();
+  }
+});

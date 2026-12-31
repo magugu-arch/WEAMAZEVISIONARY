@@ -200,6 +200,21 @@ test.describe('hero copy holds 4.5:1 over the worst possible film frame', () => 
     }
   }
 
+  test('with larger browser text the wash grows with the copy', async ({ playwright, baseURL }) => {
+    for (const [size, w, h] of [[20, 1920, 1080], [24, 1920, 1080], [24, 1920, 950], [32, 2560, 1300]] as const) {
+      const large = await playwright.chromium.launch({ args: [`--blink-settings=defaultFontSize=${size}`] });
+      const page = await (await large.newContext({ baseURL, viewport: { width: w, height: h } })).newPage();
+      await page.goto('/', { waitUntil: 'load' });
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(`${size}px`);
+      await page.addStyleTag({ content: whiteFilm });
+      await page.waitForTimeout(250);
+      const res = await worstContrast(page, '[data-hero-copy]');
+      expect(res.length).toBeGreaterThan(4);
+      expect(res.filter((r) => r.ratio < 4.5), `${size}px text at ${w}×${h}: ${JSON.stringify(res)}`).toEqual([]);
+      await large.close();
+    }
+  });
+
   test('below lg the copy sits under the film on plain Onyx; header holds 4.5:1 over a white frame', async ({ browser }) => {
     for (const [w, h] of [[390, 844], [768, 1024]] as const) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h } });

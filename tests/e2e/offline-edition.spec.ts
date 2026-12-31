@@ -153,3 +153,103 @@ test('opened by its web address, the offline edition still plays its films and s
   expect(await page.evaluate(() => document.fonts.check('16px "Cormorant Garamond"'))).toBe(true);
   expect(problems).toEqual([]);
 });
+
+const desktop = { viewport: { width: 1280, height: 800 } };
+
+test('offline edition: at its end the film leaves full screen and returns the visitor to its button', async ({ browser }) => {
+  const ctx = await browser.newContext(desktop);
+  const page = await ctx.newPage();
+  await page.goto(FILE, { waitUntil: 'load' });
+  const film = page.locator('video[data-sa-film]');
+  const watch = page.getByRole('button', { name: /^Watch the film/ });
+  for (const full of [true, false]) {
+    await watch.click();
+    await expect(film).toHaveAttribute('controls', '');
+    if (full) {
+      await film.evaluate((v) => v.requestFullscreen());
+      await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe('VIDEO');
+    }
+    await expect.poll(() => film.evaluate((v) => { const t = (v as HTMLVideoElement).currentTime; return t > 0.1 && t < 60; })).toBe(true); // it has started from the beginning
+    await film.evaluate((el) => { const v = el as HTMLVideoElement; v.currentTime = v.duration - 0.3; });
+    await expect(watch, full ? 'full screen' : 'in the page').toBeFocused({ timeout: 10_000 });
+    expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+    await expect(film).not.toHaveAttribute('controls');
+  }
+  await ctx.close();
+});
+
+test('offline edition, JavaScript off: the film has a frame of its own shape and is shown whole and still', async ({ browser }) => {
+  for (const js of [false, true]) {
+    const ctx = await browser.newContext({ ...PHONES.iphone, javaScriptEnabled: js });
+    const page = await ctx.newPage();
+    await page.goto(FILE, { waitUntil: 'load' });
+    const film = page.locator('video[data-sa-film]');
+    await expect(film).toHaveCSS('object-fit', js ? 'cover' : 'contain');
+    if (!js) {
+      await page.mouse.wheel(0, 160);
+      await page.waitForTimeout(300);
+      const [box, frame] = [(await film.boundingBox())!, (await page.locator('[data-parallax-frame]').first().boundingBox())!];
+      expect(Math.abs(box.y + box.height - frame.y - frame.height)).toBeLessThan(1);
+      expect(frame.width / frame.height).toBeCloseTo(16 / 9, 1);
+    }
+    await ctx.close();
+  }
+});
+
+for (const width of [390, 1280]) {
+  test(`offline edition, ${width}px: the focus frame round every link of the menu is whole and in view`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto(FILE, { waitUntil: 'load' });
+    const menu = page.getByRole('navigation', { name: 'Sections' });
+    await menu.getByRole('link').first().focus();
+    await page.keyboard.press('Shift+Tab');
+    for (let i = 0; i < (await menu.getByRole('link').count()); i++) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(150);
+      // On a phone the menu's last 56 px fade out: the frame stays in the half that is still clear.
+      const cut = await menu.evaluate((nav, faded) => {
+        const link = document.activeElement!;
+        const cs = getComputedStyle(link);
+        const grow = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
+        const a = link.getBoundingClientRect(); const n = nav.getBoundingClientRect();
+        const last = !link.closest('li')!.nextElementSibling;
+        return { link: link.textContent, style: cs.outlineStyle, top: a.top - grow < n.top, bottom: a.bottom + grow > n.bottom, left: a.left - grow < n.left - 0.5, right: a.right + grow > n.right - (faded && !last ? 28 : 0) + 0.5 };
+      }, width < 576);
+      expect(cut).toMatchObject({ style: 'solid', top: false, bottom: false, left: false, right: false });
+    }
+    await ctx.close();
+  });
+}
+
+test('offline edition: text at 200% stays on a phone screen with everything open', async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto(FILE, { waitUntil: 'load' });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; for (const d of document.querySelectorAll('details')) d.open = true; });
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBeLessThanOrEqual(0);
+  }
+  await page.close();
+});
+
+test('offline edition: every service and article is a heading, in order, and Studio leads to the studio', async ({ browser }) => {
+  const ctx = await browser.newContext(desktop);
+  const page = await ctx.newPage();
+  await page.goto(FILE, { waitUntil: 'load' });
+  // Closed, as a visitor finds them.
+  await expect(page.locator('#services').getByRole('heading', { level: 3 })).toHaveCount(8);
+  await expect(page.locator('#insights').getByRole('heading', { level: 3 })).toHaveCount(await page.locator('#insights details').count());
+  await page.locator('details').evaluateAll((all) => { for (const d of all) (d as HTMLDetailsElement).open = true; });
+  const order = await new AxeBuilder({ page }).setLegacyMode().withRules(['heading-order']).analyze();
+  expect(order.violations.flatMap((v) => v.nodes.map((n) => n.html.slice(0, 120)))).toEqual([]);
+
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Studio' }).click();
+  const studio = page.locator('#studio');
+  await expect(studio).toContainText('The studio');
+  await expect(studio.getByRole('heading', { level: 2 })).toBeInViewport();
+  // The request field has a limit here, and says so.
+  await expect(page.getByLabel('Your request')).toHaveAttribute('maxlength', '4000');
+  await expect(page.getByLabel('Your request')).toHaveAccessibleDescription(/Up to 4,000 characters\.$/);
+  await ctx.close();
+});

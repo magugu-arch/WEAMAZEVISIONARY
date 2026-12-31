@@ -19,7 +19,7 @@ function InboxLine({ email }: { email: string }) {
       <p className="t-label text-2">Studio inbox</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         <a href={`mailto:${email}`} className="t-body-lg [overflow-wrap:anywhere] underline-offset-4 hover:underline">{email}</a>
-        <button type="button" onClick={() => void copy()} className="t-small inline-flex min-h-11 items-center gap-2 border border-rule-strong px-3 transition-colors hover:border-current active:scale-[0.98] active:duration-0">
+        <button type="button" data-needs-js onClick={() => void copy()} className="t-small inline-flex min-h-11 items-center gap-2 border border-rule-strong px-3 transition-colors hover:border-current active:scale-[0.98] active:duration-0">
           <Icon as={copied === 'yes' ? Check : Copy} size={16} /> {copied === 'yes' ? 'Copied' : copied === 'no' ? 'Could not copy' : 'Copy'}<span className="sr-only"> email address</span>
         </button>
       </div>
@@ -57,7 +57,7 @@ export default function ContactPage() {
             <AppLink to="/book-a-call" className="group border border-rule-strong p-6 no-underline transition-colors hover:border-ivory md:p-8">
               <p className="t-label text-2">Conversation</p>
               <h2 className="t-display-3 mt-4">Book a discovery call</h2>
-              <p className="text-2 mt-3">Prefer to talk first? Choose a time in your own time zone.</p>
+              <p className="text-2 mt-3">Prefer to talk first? Tell us when suits you, in your own time zone.</p>
               <span className="mt-6 inline-flex items-center gap-2 font-medium">Book a call <Icon as={ArrowRight} size={18} className="transition-transform group-hover:translate-x-0.5" /></span>
             </AppLink>
           </div>

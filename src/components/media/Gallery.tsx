@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, Expand, X } from 'lucide-react';
 import type { ImageId } from '@/content/media.generated';
 import { images } from '@/content/media.generated';
 import { useScrollLock } from '@/lib/hooks';
+import { cn } from '@/lib/cn';
+import { withStop } from '@/lib/format';
 import { Icon } from '@/lib/icon';
 import { project, rubberband, Spring, VelocityTracker } from '@/lib/spring';
 import { ResponsiveImage } from './ResponsiveImage';
@@ -19,6 +21,9 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  *  - Swipe down to dismiss, with the backdrop fading as the image follows the finger.
  *  - Every animation is a critically damped spring that starts from the current
  *    on-screen value and inherits release velocity, so it can be interrupted.
+ *  - Two fingers enlarge the image as on any page; one finger then moves around it.
+ *  - A board on its own is never drawn narrower than it stands in the page: where the screen
+ *    is too low for all of it, it scrolls up and down instead of being swiped.
  *  - Keyboard: ←/→ move, Escape closes; focus returns to the opening thumbnail;
  *    position is announced. Reduced motion: no springs, instant changes.
  */
@@ -33,7 +38,10 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
   const indexRef = useRef(0);
   const width = useRef(0);
   const height = useRef(0);
-  useScrollLock(index !== null);
+  const [zoomed, setZoomed] = useState(false);
+  const [scrolls, setScrolls] = useState(false);
+  const isOpen = index !== null;
+  useScrollLock(isOpen);
 
   // Two independent springs: horizontal position of the track, vertical dismiss offset.
   const xSpring = useRef<Spring | null>(null);
@@ -55,7 +63,9 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     if (!vp) return;
     width.current = vp.clientWidth;
     height.current = vp.clientHeight;
-  }, []);
+    const board = single ? trackRef.current?.firstElementChild : null;
+    setScrolls(Boolean(board && board.scrollHeight > board.clientHeight + 1));
+  }, [single]);
 
   const goTo = useCallback((i: number, velocity?: number) => {
     const clamped = Math.max(0, Math.min(items.length - 1, i));
@@ -83,6 +93,16 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     return () => window.removeEventListener('resize', onResize);
   }, [index === null, measure]);
 
+  // While the visitor has zoomed in, the browser moves around the image and the swipes rest.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!isOpen || !vv) return;
+    const onZoom = () => setZoomed(vv.scale > 1.01);
+    onZoom();
+    vv.addEventListener('resize', onZoom);
+    return () => vv.removeEventListener('resize', onZoom);
+  }, [isOpen]);
+
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg) return;
@@ -97,8 +117,16 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
 
   // ---- Gesture: detect axis after 10 px of travel, then track 1:1 ----
   const gesture = useRef<{ id: number; startX: number; startY: number; baseX: number; axis: 'x' | 'y' | null; tracker: VelocityTracker } | null>(null);
+  /** Back to rest from wherever the image is: a touch that went nowhere, or that became a zoom. */
+  const settle = () => {
+    gesture.current = null;
+    xSpring.current!.to(-indexRef.current * width.current);
+    ySpring.current!.to(0);
+  };
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (zoomed || scrolls) return; // the browser moves the image
+    if (!e.isPrimary) { settle(); return; } // a second finger starts a zoom, not a swipe
     if ((e.target as HTMLElement).closest('button, a')) return;
     // Grab mid-flight: continue from the presentation value, never the target.
     xSpring.current!.stop();
@@ -146,7 +174,12 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
       } else {
         ySpring.current!.to(0, { velocity: v.y });
       }
+    } else {
+      settle();
     }
+  };
+  const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (gesture.current?.id === e.pointerId) settle();
   };
 
   const current = index === null ? null : items[index];
@@ -165,11 +198,11 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
                 aria-label={`Open image ${i + 1} of ${items.length}: ${item.caption}`}
               >
                 <ResponsiveImage id={item.image} sizes={single ? '(min-width: 1440px) 1440px, 100vw' : '(min-width: 768px) 50vw, 100vw'} aspect={single ? undefined : aspect} decorative parallax={parallax} />
-                <span className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center bg-onyx/85 text-ivory opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100">
+                <span data-needs-js className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center bg-onyx/85 text-ivory opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100">
                   <Icon as={Expand} size={16} />
                 </span>
               </button>
-              <figcaption className="t-caption text-2 mt-3">{item.caption}</figcaption>
+              <figcaption className="t-caption text-2 mt-3">{single ? <>{withStop(item.caption)}<span data-needs-js> Select to open it full screen.</span></> : item.caption}</figcaption>
             </figure>
           </li>
         ))}
@@ -189,7 +222,8 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
         {current && index !== null ? (
           <div className="relative flex h-full flex-col">
             <div className="wv-container flex items-center justify-between gap-4 py-4">
-              <p className="t-meta text-platinum" aria-live="polite">Image {index + 1} of {items.length}</p>
+              {/* A board on its own has nothing beside it: its name stands here, and the room goes to the board. */}
+              <p className="t-meta min-w-0 text-platinum" aria-live="polite">{single ? current.caption : `Image ${index + 1} of ${items.length}`}</p>
               <button type="button" onClick={close} className="inline-flex min-h-11 items-center gap-2 px-2">
                 <Icon as={X} size={20} />
                 <span className="t-small">Close</span>
@@ -197,15 +231,23 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
             </div>
             <div
               ref={viewportRef}
-              className="relative min-h-0 flex-1 cursor-grab touch-none select-none overflow-hidden active:cursor-grabbing"
+              className={cn('relative min-h-0 flex-1 select-none overflow-hidden [container-type:size]', !scrolls && 'cursor-grab active:cursor-grabbing', zoomed ? 'touch-auto' : scrolls ? '[touch-action:pan-y_pinch-zoom]' : '[touch-action:pinch-zoom]')}
+              onDragStart={(e) => e.preventDefault()} // else the browser drags a copy of the picture, and the swipe ends
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
+              onPointerCancel={onPointerCancel}
               data-testid="gallery-viewport"
             >
               <div ref={trackRef} className="flex h-full will-change-transform">
-                {items.map((item, i) => (
+                {single ? items.map((item) => (
+                  <figure key={item.image} className="flex h-full w-full shrink-0 flex-col overflow-y-auto overscroll-contain" tabIndex={scrolls ? 0 : undefined} role={scrolls ? 'group' : undefined} aria-label={scrolls ? item.caption : undefined}>
+                    {/* As large as fits, and never narrower than in the page, where its column is at most --wv-max wide. */}
+                    <div className="m-auto w-full shrink-0" style={{ width: `min(100cqw, max(var(--wv-max), 100cqh * ${images[item.image].width} / ${images[item.image].height}))` }}>
+                      <ResponsiveImage id={item.image} sizes="100vw" className="!bg-transparent" />
+                    </div>
+                  </figure>
+                )) : items.map((item, i) => (
                   <figure key={item.image} className="flex h-full w-full shrink-0 flex-col items-center justify-center gap-4 px-[var(--wv-margin)]" aria-hidden={i !== index} inert={i !== index}>
                     <div className="relative min-h-0 w-full max-w-6xl flex-1">
                       <ResponsiveImage id={item.image} sizes="100vw" fit="contain" className="h-full !bg-transparent" aspect="auto" />
@@ -215,7 +257,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
                 ))}
               </div>
             </div>
-            <div className="wv-container flex items-center justify-between gap-4 py-5">
+            {single ? null : <div className="wv-container flex items-center justify-between gap-4 py-5">
               {/* aria-disabled, not disabled: a disabled button drops the focus, and the arrow keys with it. */}
               <button type="button" onClick={() => goTo(index - 1)} aria-disabled={index === 0} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <Icon as={ArrowLeft} size={20} /> <span className="t-small">Previous</span>
@@ -224,7 +266,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
               <button type="button" onClick={() => goTo(index + 1)} aria-disabled={index === items.length - 1} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <span className="t-small">Next</span> <Icon as={ArrowRight} size={20} />
               </button>
-            </div>
+            </div>}
           </div>
         ) : null}
       </dialog>

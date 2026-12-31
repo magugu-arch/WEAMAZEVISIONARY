@@ -34,7 +34,7 @@ const optStr = (max: number) => str(max).optional().default('');
 export const timeZoneField = z.string().trim().refine(isValidTimeZone, 'Choose a valid time zone.');
 const emailField = z.string().trim().max(254).pipe(z.email('Enter an email address in the format name@example.com.'));
 const nameField = str(120).min(2, 'Enter your name.');
-const phoneField = z.string().trim().max(40).refine((v) => v === '' || /^\+?[0-9][0-9\s().-]{5,}$/.test(v), 'Enter a phone number using digits, spaces and an optional +.').optional().default('');
+const phoneField = z.string().trim().max(40).refine((v) => v === '' || /^\(?\+?\s*\(?[0-9][0-9\s().-]{5,}$/.test(v), 'Enter a phone number using digits, spaces and an optional +.').optional().default('');
 const consentField = z.literal(true, 'Please confirm you agree so we can respond.');
 
 /** Step schemas let the builder validate one step at a time with the same rules the server applies. */

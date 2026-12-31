@@ -91,7 +91,9 @@ describe('content integrity', () => {
       expect(f.shots[0]!.start).toBe(0);
       for (let i = 1; i < f.shots.length; i++) expect(f.shots[i]!.start).toBe(f.shots[i - 1]!.end);
       expect(f.shots[f.shots.length - 1]!.end).toBeCloseTo(f.durationSec, 1);
-      expect(f.scriptNote).toMatch(/checked against the final mix/);
+      // Where the script comes from is for readers; the check against the final mix is the studio's own to-do.
+      expect(f.scriptNote.length).toBeGreaterThan(20);
+      expect(f.scriptNote).not.toMatch(/to be checked/i);
       expect(p.outcome).toBeNull();
       if (!p.release) expect(p.year).toBeUndefined(); // not stated by the owner, so not shown
       expect(JSON.stringify(p).toLowerCase()).not.toMatch(/\baward|\broi\b|increase[ds]? (sales|revenue)|\d+ ?%/);

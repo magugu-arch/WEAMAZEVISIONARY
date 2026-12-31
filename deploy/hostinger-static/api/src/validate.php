@@ -121,7 +121,7 @@ function wv_phone($obj, string $key, string $path, array &$errs): string
     }
     $v = wv_trim($v);
     if (wv_len($v) > 40) wv_err($errs, $path, WV_INVALID);
-    elseif ($v !== '' && preg_match('/^\+?[0-9][0-9\s().\-]{5,}\z/u', $v) !== 1) wv_err($errs, $path, 'Enter a phone number using digits, spaces and an optional +.');
+    elseif ($v !== '' && preg_match('/^\(?\+?\s*\(?[0-9][0-9\s().\-]{5,}\z/u', $v) !== 1) wv_err($errs, $path, 'Enter a phone number using digits, spaces and an optional +.');
     return $v;
 }
 /** One of the allowed ids. Returns null when optional and missing. */

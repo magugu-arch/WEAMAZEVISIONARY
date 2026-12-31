@@ -130,13 +130,13 @@ const NOT_FOUND: Omit<RouteMeta, 'path'> = {
 
 const STATIC: Record<string, { title: string; description: string; crumbs?: string; noindex?: boolean }> = {
   '/': { title: `${BRAND} — AI Creative Studio for Brands Worldwide`, description: 'A human-led AI creative studio for brands worldwide: brand films, campaigns, pitch decks, websites, apps and automation from one senior team.' },
-  '/work': { title: `Work | ${BRAND}`, description: 'Selected work from WeAmaze Visionary, each piece clearly labelled as client work or studio concept.', crumbs: 'Work' },
+  '/work': { title: `Work | ${BRAND}`, description: 'Selected work from WeAmaze Visionary, each piece clearly labelled as client work, studio concept or capability demonstration.', crumbs: 'Work' },
   '/services': { title: `Services | ${BRAND}`, description: 'Eight connected capabilities, from AI Creative Studio and pitch decks to websites, apps, automation, 3D and motion, brand strategy and digital innovation.', crumbs: 'Services' },
   '/approach': { title: `Approach | ${BRAND}`, description: 'How we work: six stages from Discover to Evolve, each with a clear output, a decision point and defined responsibilities.', crumbs: 'Approach' },
   '/studio': { title: `Studio | ${BRAND}`, description: 'Who we are and how we work: human imagination leads, intelligence amplifies and precision makes it real.', crumbs: 'Studio' },
   '/insights': { title: `Insights | ${BRAND}`, description: 'Practical writing on human-led AI, creative process, rights and governance from WeAmaze Visionary.', crumbs: 'Insights' },
   '/start-a-project': { title: `Start a Project | ${BRAND}`, description: 'Tell us about your project in a few guided steps. Review every answer before you send it; nothing is binding until a written proposal is agreed.', crumbs: 'Start a Project' },
-  '/book-a-call': { title: `Book a discovery call | ${BRAND}`, description: 'Arrange a discovery conversation with WeAmaze Visionary, with times shown in your own time zone.', crumbs: 'Book a call' },
+  '/book-a-call': { title: `Book a discovery call | ${BRAND}`, description: 'Arrange a discovery conversation with WeAmaze Visionary, in your own time zone.', crumbs: 'Book a call' },
   '/book-a-call/manage': { title: `Manage your booking | ${BRAND}`, description: 'Reschedule or cancel a discovery call.', noindex: true },
   '/contact': { title: `Contact | ${BRAND}`, description: 'Contact WeAmaze Visionary about a project, a partnership or a general question.', crumbs: 'Contact' },
   '/system': { title: `Design system | ${BRAND}`, description: 'Component and state library (staging only).', noindex: true },

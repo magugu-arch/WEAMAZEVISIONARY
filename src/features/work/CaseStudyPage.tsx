@@ -34,7 +34,7 @@ function StoryboardSection({ project }: { project: Project }) {
           <p className="text-2 max-w-[52ch]">{storyboard.caption}</p>
         </div>
         <div className="mt-10">
-          <Gallery single items={[{ image: storyboard.image, caption: `${storyboard.title}. Select to view full size.` }]} label={`${project.title} storyboard`} />
+          <Gallery single items={[{ image: storyboard.image, caption: storyboard.title }]} label={`${project.title} storyboard`} />
         </div>
         {/* A film's second board (a character or look board) sits with the storyboard, shown whole. */}
         {film && project.feature ? (
@@ -44,7 +44,7 @@ function StoryboardSection({ project }: { project: Project }) {
               <p className="text-2 max-w-[52ch]">{project.feature.caption}</p>
             </div>
             <div className="mt-8">
-              <Gallery single items={[{ image: project.feature.image, caption: `${project.feature.title}. Select to view full size.` }]} label={`${project.title}: ${project.feature.title}`} />
+              <Gallery single items={[{ image: project.feature.image, caption: project.feature.title }]} label={`${project.title}: ${project.feature.title}`} />
             </div>
           </div>
         ) : null}
@@ -157,7 +157,7 @@ function FeatureSection({ project }: { project: Project }) {
           <p className="text-2 max-w-[52ch]">{feature.caption}</p>
         </div>
         <div className="mt-10">
-          <Gallery single items={[{ image: feature.image, caption: `${feature.title}. Select to view full size.` }]} label={`${project.title}: ${feature.title}`} />
+          <Gallery single items={[{ image: feature.image, caption: feature.title }]} label={`${project.title}: ${feature.title}`} />
         </div>
       </Container>
     </Section>

@@ -466,3 +466,103 @@ for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1366, 768]
     await expect(page.getByText('Cancelled. The calendar confirmed the cancellation.')).toBeInViewport();
   });
 }
+
+const noScheduler = (page: Page) => page.route('**/api/booking/config', (r) => r.fulfill({ json: { mode: 'unavailable', provider: 'none', meetingTypes: [] } }));
+
+test('call request: what was entered survives reading the privacy notice and a reload, and is gone once sent', async ({ page }) => {
+  await noScheduler(page);
+  await page.goto('/book-a-call', { waitUntil: 'load' });
+  const form = page.getByRole('form', { name: 'Call request' });
+  await form.getByLabel('Your name').fill('Careful Visitor');
+  await form.getByLabel(/^Email/).fill('careful@example.com');
+  await form.getByLabel('Organisation').fill('Example Studio');
+  await form.getByLabel('Your time zone').selectOption('Asia/Tokyo');
+  await form.locator('label', { hasText: 'Weekday mornings' }).click();
+  await form.getByLabel('Anything we should know?').fill('A film for a spring launch.');
+  await form.locator('label:has(input[name="consent"])').click({ position: { x: 10, y: 10 } });
+  const kept = async () => {
+    await expect(form.getByLabel('Your name')).toHaveValue('Careful Visitor');
+    await expect(form.getByLabel(/^Email/)).toHaveValue('careful@example.com');
+    await expect(form.getByLabel('Organisation')).toHaveValue('Example Studio');
+    await expect(form.getByLabel('Your time zone')).toHaveValue('Asia/Tokyo');
+    await expect(form.getByRole('checkbox', { name: 'Weekday mornings' })).toBeChecked();
+    await expect(form.getByLabel('Anything we should know?')).toHaveValue('A film for a spring launch.');
+    await expect(form.getByRole('checkbox', { name: /I agree/ })).not.toBeChecked(); // agreed anew each time
+  };
+  await form.getByRole('link', { name: 'privacy notice' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible();
+  await page.goBack();
+  await kept();
+  await page.reload();
+  await kept();
+  await form.locator('label:has(input[name="consent"])').click({ position: { x: 10, y: 10 } });
+  await form.getByRole('button', { name: 'Send call request' }).click();
+  await expect(page.getByTestId('call-reference')).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('wv:call-request'))).toBeNull();
+});
+
+test('a text that reaches its limit says so, on every form', async ({ page }) => {
+  const long = 'A line of the brief. '.repeat(400);
+  await noScheduler(page);
+  await page.goto('/book-a-call', { waitUntil: 'load' });
+  const notes = page.getByLabel('Anything we should know?');
+  await notes.fill('Short.');
+  await expect(page.getByText(/\/ 2,000$/)).toHaveCount(0);
+  await notes.fill(long.slice(0, 2000)); // a paste stops here
+  await expect(page.getByText('2,000 / 2,000')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '0 characters left' })).toHaveCount(1);
+
+  await page.goto('/start-a-project?service=websites-digital-experiences', { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Background and challenge').fill(long.slice(0, 4000));
+  await expect(page.getByText('4,000 / 4,000')).toBeVisible();
+
+  await page.goto('/contact', { waitUntil: 'load' });
+  await expect(page.getByText('0 / 4,000')).toHaveCount(1); // there the count shows from the start, once
+});
+
+test('project brief: a consent error is gone once the box is ticked, whatever happens to the sending', async ({ page }) => {
+  await fillBrief(page);
+  const consent = page.locator('input[name="consent"]');
+  await page.getByRole('button', { name: /^Send/ }).click();
+  await expect(page.locator('#error-summary')).toBeVisible();
+  await expect(consent).toHaveAttribute('aria-invalid', 'true');
+  await page.route('**/api/enquiries', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"error":"server","message":"Please try again."}' }));
+  const box = page.locator('label:has(input[name="consent"])');
+  await box.scrollIntoViewIfNeeded();
+  const at = (await box.boundingBox())!.y;
+  await box.click({ position: { x: 10, y: 10 } });
+  await expect(consent).toBeChecked();
+  await expect(consent).not.toHaveAttribute('aria-invalid', 'true');
+  expect((await box.boundingBox())!.y).toBeCloseTo(at, 0); // nothing moves under the pointer: Back is just below
+  await page.getByRole('button', { name: /^Send/ }).click();
+  await expect(page.getByText('Your brief has not been sent')).toBeVisible();
+  await expect(page.locator('#error-summary')).toHaveCount(0);
+  await expect(consent).not.toHaveAttribute('aria-invalid', 'true');
+});
+
+test('manage a booking: a failed connection is not "Booking not found", and can be tried again', async ({ page }) => {
+  let answer: 'drop' | 'error' | 'missing' = 'drop';
+  await page.route('**/api/booking/manage?**', (r) => (answer === 'drop' ? r.abort() : r.fulfill({ status: answer === 'error' ? 503 : 404, contentType: 'application/json', body: '{"ok":false,"error":"x"}' })));
+  await page.goto('/book-a-call/manage?token=abc', { waitUntil: 'load' });
+  await expect(page.getByText('Your booking could not be loaded')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Book a new call' })).toHaveCount(0);
+  answer = 'error';
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await expect(page.getByText('Your booking could not be loaded')).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement!.contains(document.querySelector('main [role="alert"], main a[href="/contact"]')) && document.activeElement !== document.body)).toBe(true); // the keyboard stays here
+  await expect(page.locator('main').getByRole('link', { name: 'Contact us' })).toBeVisible(); // a way on where trying again cannot help
+  answer = 'missing';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Booking not found')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Book a new call' })).toBeVisible();
+});
+
+test('the Contact and Book a call pages promise only what the call request offers', async ({ page }) => {
+  await page.goto('/contact', { waitUntil: 'load' });
+  await expect(page.locator('main')).not.toContainText('Choose a time');
+  await expect(page.locator('main a[href="/book-a-call"]').first()).toContainText('Tell us when suits you, in your own time zone.');
+  await noScheduler(page);
+  await page.goto('/book-a-call', { waitUntil: 'load' });
+  await expect(page.locator('main')).not.toContainText('Times are always shown');
+});

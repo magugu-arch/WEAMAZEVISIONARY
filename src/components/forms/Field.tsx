@@ -13,7 +13,7 @@ const control = 'block w-full border bg-transparent px-4 py-3 text-base transiti
 
 type Base = { label: string; name: string; hint?: ReactNode; error?: string; required?: boolean; className?: string };
 
-function FieldShell({ id, label, hint, error, required, className, children }: Base & { id: string; children: ReactNode }) {
+function FieldShell({ id, label, hint, error, required, className, after, children }: Base & { id: string; after?: ReactNode; children: ReactNode }) {
   return (
     <div className={cn('min-w-0', className)}>
       <label htmlFor={id} className="flex flex-wrap items-baseline justify-between gap-x-4 font-medium">
@@ -28,7 +28,22 @@ function FieldShell({ id, label, hint, error, required, className, children }: B
           <span>{error}</span>
         </p>
       ) : null}
+      {after}
     </div>
+  );
+}
+/**
+ * How much of a text field's limit is used. The browser cuts a longer paste without a word,
+ * so the count appears before the limit is reached; `always` shows it from the start.
+ */
+function LengthCount({ length, max, always }: { length: number; max: number; always: boolean }) {
+  const left = max - length;
+  const near = left < Math.min(200, max / 5);
+  return (
+    <>
+      {always || near ? <p aria-hidden="true" className={cn('t-meta mt-2 text-right', near ? 'text-ivory' : 'text-2')}>{length.toLocaleString('en-GB')} / {max.toLocaleString('en-GB')}</p> : null}
+      <p role="status" className="sr-only">{near ? `${left} characters left` : ''}</p>
+    </>
   );
 }
 const describedBy = (id: string, hint?: unknown, error?: string) => [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
@@ -42,10 +57,10 @@ export function TextField({ label, name, hint, error, required, className, ...re
   );
 }
 
-export function TextArea({ label, name, hint, error, required, className, rows = 5, ...rest }: Base & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'name'>) {
+export function TextArea({ label, name, hint, error, required, className, rows = 5, count, ...rest }: Base & { /** Show the length from the start, not only near the limit. */ count?: 'always' } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'name'>) {
   const id = `f-${name}-${useId()}`;
   return (
-    <FieldShell id={id} label={label} name={name} hint={hint} error={error} required={required} className={className}>
+    <FieldShell id={id} label={label} name={name} hint={hint} error={error} required={required} className={className} after={rest.maxLength ? <LengthCount length={String(rest.value ?? '').length} max={rest.maxLength} always={count === 'always'} /> : null}>
       <textarea id={id} name={name} rows={rows} required={required} aria-required={required} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, hint, error)} className={cn(control, 'resize-y leading-relaxed')} data-field={name} {...rest} />
     </FieldShell>
   );

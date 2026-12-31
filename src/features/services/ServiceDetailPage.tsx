@@ -10,7 +10,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { getService } from '@/content/services';
 import { publishedProjects } from '@/content/projects';
 import { track } from '@/lib/analytics';
-import { pad2 } from '@/lib/format';
+import { midSentence, pad2 } from '@/lib/format';
 import { CtaBand } from '../shared/CtaBand';
 import { ProjectCard } from '../shared/ProjectCard';
 import NotFoundPage from '../not-found/NotFoundPage';
@@ -141,7 +141,7 @@ export default function ServiceDetailPage() {
           ) : null}
         </Container>
       </Section>
-      <CtaBand title={`Talk to us about ${service.shortName.toLowerCase()}.`} />
+      <CtaBand title={`Talk to us about ${midSentence(service.shortName)}.`} />
     </>
   );
 }

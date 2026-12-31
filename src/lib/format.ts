@@ -14,3 +14,6 @@ export function spokenDuration(label: string): string {
   const part = (n: number, unit: string) => (n ? `${n} ${unit}${n === 1 ? '' : 's'}` : '');
   return [part(m, 'minute'), part(s, 'second')].filter(Boolean).join(' ');
 }
+
+/** A title inside a sentence: ordinary words in lower case, abbreviations (AI, 3D) as they are. */
+export const midSentence = (title: string) => title.replace(/\b[A-Z][a-z]+/g, (w) => w.toLowerCase());

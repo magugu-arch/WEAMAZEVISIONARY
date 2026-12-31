@@ -82,7 +82,7 @@ export const projects: Project[] = [
         { start: 24.96, end: 27.79, line: 'DigitFMS. See more. Control more.' },
         { start: 27.79, end: 30.05, line: 'Protect what keeps your business moving.' },
       ],
-      scriptNote: 'Voice-over as written in the storyboard, placed on the film’s matching shots. To be checked against the final mix.',
+      scriptNote: 'Voice-over as written in the storyboard, placed on the film’s matching shots.',
       shots: [
         { start: 0, end: 1.58, title: 'Every business', description: 'A macro close-up of an eye.' },
         { start: 1.58, end: 3.0, title: 'Something worth protecting', description: 'A gloved hand on the steering wheel in a dark cab, the dashboard glowing.' },
@@ -239,7 +239,7 @@ export const projects: Project[] = [
         { start: 14.9, end: 17.0, line: '…it was waiting to be restored.' },
         { start: 17.2, end: 19.9, line: 'Miss Rhee Beauty. The Space of Restoration.' },
       ],
-      scriptNote: 'Voice-over as written in the director’s storyboard, timed to the speech in the soundtrack. To be checked against the final mix.',
+      scriptNote: 'Voice-over as written in the director’s storyboard, timed to the speech in the soundtrack.',
       shots: [
         { start: 0, end: 3.0, title: 'Awaken', description: 'A single pearl of liquid rises from a splash in darkness; a woman’s face is reflected inside it.' },
         { start: 3.0, end: 5.0, title: 'Skin', description: 'A bead of cream on deep brown skin, seen in extreme close-up.' },
@@ -316,7 +316,7 @@ export const projects: Project[] = [
         { start: 12.4, end: 13.3, line: 'FATHER: What’s happening?' },
         { start: 13.8, end: 14.8, line: '[Lina laughs]' },
       ],
-      scriptNote: 'Dialogue and sounds as written in the storyboard, timed to the soundtrack. To be checked against the final mix.',
+      scriptNote: 'Dialogue and sounds as written in the storyboard, timed to the soundtrack.',
       shots: [
         { start: 0, end: 2.08, title: 'The Jacaranda Corner', description: 'Golden hour under a jacaranda tree: Lina crouches among fallen purple blossom with a magnifying glass, a lantern glowing by the stone wall.' },
         { start: 2.08, end: 3.17, title: 'Curious delight', description: 'Close-up: Lina peers through the magnifying glass, her eye huge in the lens, smiling.' },
@@ -396,7 +396,7 @@ export const projects: Project[] = [
         { start: 52.0, end: 55.4, line: '[The sound falls to near silence]' },
         { start: 55.5, end: 59.5, line: '[A deep hit as the monogram turns gold]' },
       ],
-      scriptNote: 'There are no words in the film. The sound cues, which become the captions, are described from the soundtrack. To be checked against the final mix.',
+      scriptNote: 'There are no words in the film. The sound cues, which become the captions, are described from the soundtrack.',
       shots: [
         { start: 0, end: 4.42, title: 'The unknown', description: 'Extreme wide, in black and white: a misty mountain valley with a stream, and a thin line of light far in the distance.' },
         { start: 4.42, end: 9.71, title: 'The presence', description: 'Low angle between sheer rock walls: a tall column of light rises from wet ground.' },
@@ -495,7 +495,7 @@ export const projects: Project[] = [
         { start: 53.9, end: 55.5, line: 'BOSS The Scent for Her.' },
         { start: 56.4, end: 57.7, line: 'A World of Her Own.' },
       ],
-      scriptNote: 'Voice-over as written in the storyboard treatment, timed to the speech in the soundtrack. To be checked against the final mix.',
+      scriptNote: 'Voice-over as written in the storyboard treatment, timed to the speech in the soundtrack.',
       shots: [
         { start: 0, end: 6.0, title: 'The first impression', description: 'The bottle and its blush-pink carton on stone in soft morning light, as a petal drifts down.' },
         { start: 6.0, end: 12.0, title: 'A moment of possibility', description: 'A woman by a sheer curtain turns her head towards the light.' },
