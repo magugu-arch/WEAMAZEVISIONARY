@@ -106,26 +106,32 @@ test.describe('work (QA-06, QA-07)', () => {
   test('filters update the announced count and can be cleared', async ({ page }) => {
     await page.goto('/work');
     const count = page.getByText(/^Showing \d+ of \d+ projects?/);
-    // Unfiltered, the short film is the feature above the list, so it is counted but not repeated as a card.
-    await expect(count).toHaveText(/Showing 7 of 7 projects, including the film above/);
-    await expect(page.locator('main article')).toHaveCount(6);
-    await expect(page.locator('main article').first()).toContainText('Paul Mnisi: The Culture Connector');
+    // Unfiltered, the first project opens the page above the filters, so it is counted but not repeated in the list.
+    await expect(count).toHaveText(/Showing 7 of 7 projects, including the one above$/);
+    // The owner's order: DigitFMS, Paul Mnisi's website, the short film, then the rest.
+    const order = ['DigitFMS: Nothing moves unseen', 'Paul Mnisi: The Culture Connector', 'If Bugs were Men', 'Miss Rhee Beauty: The Space of Restoration', 'My Backyard', 'The Form of What’s Next', 'A World of Her Own'];
+    await expect(page.locator('main article h2')).toHaveText(order);
+    await expect(page.locator('main ul article h2')).toHaveText(order.slice(1));
+    await expect(page.locator('main ul article').nth(1).getByRole('button', { name: /^Watch the film/ })).toBeVisible();
     await page.getByRole('button', { name: 'Brand Strategy' }).click();
     await expect(page).toHaveURL(/service=brand-strategy-creative-direction/);
-    await expect(count).toHaveText(/^Showing 5 of 7 projects$/); // Paul Mnisi, DigitFMS, Miss Rhee Beauty, The Form of What’s Next, A World of Her Own
+    await expect(count).toHaveText(/^Showing 5 of 7 projects, including the one above$/); // DigitFMS, Paul Mnisi, Miss Rhee Beauty, The Form of What’s Next, A World of Her Own
     await page.getByRole('button', { name: '3D & Motion' }).click();
     // Wait for the filter to apply before reading the count (the old check could read the previous one).
     await expect(page).toHaveURL(/service=3d-animation-motion-design/);
-    await expect(count).toHaveText(/^Showing 6 of 7 projects$/); // every film, the short film now among the cards
-    await expect(page.locator('main article')).toHaveCount(6);
+    await expect(count).toHaveText(/^Showing 6 of 7 projects, including the one above$/); // every film
+    // DigitFMS stays at the top of the page and is not repeated in the list under it.
+    await expect(page.locator('main article').first()).toContainText('DigitFMS');
+    await expect(page.locator('main ul article')).toHaveCount(5);
+    await expect(page.locator('main ul article', { hasText: 'DigitFMS' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Digital Experiences' }).click();
     await expect(page).toHaveURL(/service=websites-digital-experiences/);
     await expect(count).toHaveText(/^Showing 1 of 7 projects$/); // the first website
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(count).toHaveText(/Showing 7 of 7 projects, including the film above/);
+    await expect(count).toHaveText(/Showing 7 of 7 projects, including the one above$/);
     // The website and the two client films are labelled Client Work.
     await page.getByRole('button', { name: /Client Work/ }).click();
-    await expect(count).toHaveText(/^Showing 3 of 7 projects$/);
+    await expect(count).toHaveText(/^Showing 3 of 7 projects, including the one above$/);
     await expect(page.getByRole('button', { name: /Confidential/ })).toBeDisabled();
   });
 

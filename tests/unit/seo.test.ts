@@ -115,7 +115,8 @@ describe('content integrity', () => {
     expect(p.status).toBe('client-work');
     expect(p.permission).toMatchObject({ publicationApproved: true });
     expect(p.permission.note).toMatch(/31 December 2026.*agreed/);
-    expect(publishableProjects(projects, 'production')[0]).toBe(p); // it opens the list, and the home page
+    // The owner's order: DigitFMS opens the list and the home page, then this website.
+    expect(publishableProjects(projects, 'production').slice(0, 3).map((x) => x.slug)).toEqual(['digitfms-nothing-moves-unseen', p.slug, 'miss-rhee-beauty-the-space-of-restoration']);
     expect(p.link?.url).toBe('https://paulmnisi.com/');
     expect(p.credits).toEqual([{ role: 'Website strategy, design and build', name: 'WeAmaze Visionary' }, { role: 'Client', name: 'Paul Mnisi' }]);
     expect(p.outcome).toBeNull();

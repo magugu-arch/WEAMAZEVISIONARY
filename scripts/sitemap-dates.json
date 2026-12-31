@@ -1,11 +1,11 @@
 {
   "/": {
     "date": "2026-12-31",
-    "fingerprint": "b08900c205c3d739"
+    "fingerprint": "686edddf92b83992"
   },
   "/work": {
     "date": "2026-12-31",
-    "fingerprint": "51efc58e718d9f33"
+    "fingerprint": "25656bbb9dc41026"
   },
   "/services": {
     "date": "2026-11-24",
@@ -61,39 +61,39 @@
   },
   "/services/brand-strategy-creative-direction": {
     "date": "2026-12-31",
-    "fingerprint": "95c5f47ea050bd15"
+    "fingerprint": "6ac1e82cb6258c9e"
   },
   "/services/digital-innovation-technology": {
     "date": "2026-11-24",
     "fingerprint": "57ece7ea34ae8912"
   },
-  "/work/paul-mnisi-the-culture-connector": {
-    "date": "2026-12-31",
-    "fingerprint": "f6c4e390de6d8a1b"
-  },
   "/work/digitfms-nothing-moves-unseen": {
     "date": "2026-12-31",
     "fingerprint": "2e140777d32ab234"
   },
+  "/work/paul-mnisi-the-culture-connector": {
+    "date": "2026-12-31",
+    "fingerprint": "f6c4e390de6d8a1b"
+  },
   "/work/miss-rhee-beauty-the-space-of-restoration": {
     "date": "2026-12-31",
-    "fingerprint": "d7bcef8b9dd9add8"
+    "fingerprint": "bd2c5e5e0abeb01d"
   },
   "/work/my-backyard": {
     "date": "2026-12-31",
-    "fingerprint": "b53a01cc7acb4a91"
+    "fingerprint": "a178a7f3169bdcc0"
   },
   "/work/the-form-of-whats-next": {
     "date": "2026-12-31",
-    "fingerprint": "7ceb8dafcd4f0fe3"
+    "fingerprint": "d3908c914338da6e"
   },
   "/work/a-world-of-her-own": {
     "date": "2026-12-31",
-    "fingerprint": "a3b05a62eba2feaf"
+    "fingerprint": "7a67fc3e89beb770"
   },
   "/work/if-bugs-were-men": {
     "date": "2026-12-31",
-    "fingerprint": "6c536b668ce5cde6"
+    "fingerprint": "972cd5b8009939b6"
   },
   "/insights/what-an-ai-creative-studio-does": {
     "date": "2026-11-24",

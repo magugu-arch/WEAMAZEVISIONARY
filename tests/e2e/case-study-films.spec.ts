@@ -67,19 +67,31 @@ for (const c of CASES) {
 
 const BUGS = '/work/if-bugs-were-men';
 
-test('the Work page opens with the short film, and it plays there with sound only on request', async ({ page }) => {
+test('the Work page opens with DigitFMS, on the first screen of a desktop and a phone', async ({ page }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await page.goto('/work', { waitUntil: 'load' });
+    const first = page.locator('main article').first();
+    // The top half of its picture shows before any scrolling, and before the filters.
+    const picture = (await first.locator('img').boundingBox())!;
+    expect(picture.y + picture.height / 2).toBeLessThan(size.height);
+    expect(picture.y).toBeLessThan((await page.getByRole('group', { name: 'Filter work' }).boundingBox())!.y);
+    await first.getByRole('link', { name: 'DigitFMS: Nothing moves unseen' }).click();
+    await expect(page).toHaveURL(/\/work\/digitfms-nothing-moves-unseen$/);
+  }
+});
+
+test('the Work page shows the short film, and it plays there with sound only on request', async ({ page }) => {
   const filmRequests: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/video/bugs-720p')) filmRequests.push(r.url()); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/work', { waitUntil: 'load' });
-  const feature = page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'If Bugs were Men' }) });
+  const feature = page.locator('article', { has: page.getByRole('heading', { level: 2, name: 'If Bugs were Men' }) });
   await expect(feature.getByText('Casey ‘Kid’ Motsisi')).toBeVisible();
   const film = feature.locator('video');
   await expect(film).toHaveAttribute('preload', 'none');
   await page.waitForTimeout(800);
   expect(filmRequests).toEqual([]);
-  // Part of the invitation is on the first screen, before any scrolling.
-  expect((await film.boundingBox())!.y).toBeLessThan(600);
 
   const watch = feature.getByRole('button', { name: /^Watch the film\s*, 6 minutes, with sound$/ });
   await watch.focus();
@@ -147,14 +159,15 @@ for (const path of ['/work', BUGS]) {
   });
 }
 
-test('home leads with the newest client work, then the film case studies with their running time', async ({ page }) => {
+test('home leads with the DigitFMS film, then the website and the next film', async ({ page }) => {
   await page.goto('/');
   const cards = page.locator('#work-title').locator('xpath=ancestor::section').locator('article');
   await expect(cards).toHaveCount(3); // a featured lead and two more, filling the grid
-  await expect(cards.first()).toContainText('Paul Mnisi: The Culture Connector');
-  await expect(cards.first()).toContainText('Websites & Digital Experiences');
-  await expect(cards.nth(1)).toContainText('DigitFMS');
-  await expect(cards.nth(1)).toContainText('Film 0:30');
+  await expect(cards.first()).toContainText('DigitFMS: Nothing moves unseen');
+  await expect(cards.first()).toContainText('Film 0:30');
+  await expect(cards.nth(1)).toContainText('Paul Mnisi: The Culture Connector');
+  await expect(cards.nth(1)).toContainText('Websites & Digital Experiences');
+  await expect(cards.nth(2)).toContainText('Miss Rhee Beauty');
 });
 
 test('offline edition carries every film, their storyboards and scripts', async ({ browser }) => {
