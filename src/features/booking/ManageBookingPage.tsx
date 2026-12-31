@@ -43,6 +43,18 @@ export default function ManageBookingPage() {
     return () => { alive = false; };
   }, [token]);
 
+  /** Opens a part of the page and takes the visitor to it: the buttons just pressed are gone. */
+  const open = (next: typeof mode, done: typeof message = null) => {
+    setMode(next);
+    setMessage(done);
+    setSlot(null);
+    requestAnimationFrame(() => {
+      const part = document.getElementById('manage-part');
+      part?.focus({ preventScroll: true });
+      part?.scrollIntoView({ block: next === 'reschedule' ? 'start' : 'center' });
+    });
+  };
+
   const reschedule = async () => {
     if (!slot || state.s !== 'ready') return;
     setBusy(true);
@@ -50,8 +62,7 @@ export default function ManageBookingPage() {
     setBusy(false);
     if (res.ok) {
       setState({ ...state, booking: { ...state.booking, startAt: res.data.confirmation.startAt, endAt: res.data.confirmation.endAt, timeZone: tz } });
-      setMode('view'); setSlot(null);
-      setMessage({ tone: 'success', text: 'Rescheduled. The calendar confirmed the new time.' });
+      open('view', { tone: 'success', text: 'Rescheduled. The calendar confirmed the new time.' });
       track({ name: 'booking_rescheduled', props: { meeting_type: state.booking.meetingTypeId } });
     } else {
       if (res.kind === 'conflict') { setSlot(null); setRefresh((r) => r + 1); }
@@ -65,11 +76,13 @@ export default function ManageBookingPage() {
     setBusy(false);
     if (res.ok) {
       setState({ ...state, booking: { ...state.booking, status: 'cancelled' } });
-      setMode('view');
-      setMessage({ tone: 'success', text: 'Cancelled. The calendar confirmed the cancellation.' });
+      open('view', { tone: 'success', text: 'Cancelled. The calendar confirmed the cancellation.' });
       track({ name: 'booking_cancelled', props: { meeting_type: state.booking.meetingTypeId } });
     } else setMessage({ tone: 'error', text: res.message });
   };
+
+  // Beside the button that was pressed, where the visitor is looking.
+  const problem = message?.tone === 'error' ? <Alert tone="error" title="Nothing has changed"><p>{message.text}</p></Alert> : null;
 
   return (
     <>
@@ -87,35 +100,39 @@ export default function ManageBookingPage() {
             {state.s === 'ready' ? (
               <>
                 {state.mock ? <MockBanner /> : null}
-                {message ? <Alert tone={message.tone} title={message.tone === 'success' ? 'Done' : 'Nothing has changed'}><p>{message.text}</p></Alert> : null}
-                <dl className="space-y-3 border-y border-rule py-6">
-                  <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Status</dt><dd className="font-medium">{state.booking.status === 'cancelled' ? 'Cancelled' : 'Confirmed'}</dd></div>
-                  <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">When</dt><dd>{formatDay(state.booking.startAt, tz)}, {formatTime(state.booking.startAt, tz)}–{formatTime(state.booking.endAt, tz)} {zoneLabel(state.booking.startAt, tz)}</dd></div>
-                  <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Time zone</dt><dd>{prettyZone(tz)}</dd></div>
-                </dl>
+                <div id={mode === 'view' ? 'manage-part' : undefined} tabIndex={-1} className="space-y-8 outline-none">
+                  {message?.tone === 'success' ? <Alert tone="success" title="Done"><p>{message.text}</p></Alert> : null}
+                  <dl className="space-y-3 border-y border-rule py-6">
+                    <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Status</dt><dd className="font-medium">{state.booking.status === 'cancelled' ? 'Cancelled' : 'Confirmed'}</dd></div>
+                    <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">When</dt><dd>{formatDay(state.booking.startAt, tz)}, {formatTime(state.booking.startAt, tz)}–{formatTime(state.booking.endAt, tz)} {zoneLabel(state.booking.startAt, tz)}</dd></div>
+                    <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Time zone</dt><dd>{prettyZone(tz)}</dd></div>
+                  </dl>
+                </div>
                 {state.booking.status === 'confirmed' && mode === 'view' ? (
                   <div className="flex flex-wrap gap-3">
-                    <Button variant="secondary" onClick={() => { setMode('reschedule'); setMessage(null); }}>Reschedule</Button>
-                    <Button variant="secondary" onClick={() => { setMode('confirm-cancel'); setMessage(null); }}>Cancel call</Button>
+                    <Button variant="secondary" onClick={() => open('reschedule')}>Reschedule</Button>
+                    <Button variant="secondary" onClick={() => open('confirm-cancel')}>Cancel call</Button>
                   </div>
                 ) : null}
                 {mode === 'reschedule' ? (
                   <div className="space-y-8 border-t border-rule pt-8">
-                    <h2 className="t-h3">Choose a new time</h2>
+                    <h2 id="manage-part" tabIndex={-1} className="t-h3 outline-none">Choose a new time</h2>
                     <SlotPicker meetingTypeId={state.booking.meetingTypeId} timeZone={tz} onTimeZone={setTz} selected={slot} onSelect={setSlot} refreshKey={refresh} />
+                    {problem}
                     <div className="flex flex-wrap gap-3">
                       <Button icon="arrow" disabled={!slot} loading={busy} loadingLabel="Confirming…" onClick={() => void reschedule()}>Confirm new time</Button>
-                      <Button variant="quiet" onClick={() => setMode('view')}>Keep current time</Button>
+                      <Button variant="quiet" onClick={() => open('view')}>Keep current time</Button>
                     </div>
                   </div>
                 ) : null}
                 {mode === 'confirm-cancel' ? (
-                  <div className="space-y-6 border-t border-rule pt-8" role="group" aria-labelledby="cancel-title">
+                  <div id="manage-part" tabIndex={-1} className="space-y-6 border-t border-rule pt-8 outline-none" role="group" aria-labelledby="cancel-title">
                     <h2 id="cancel-title" className="t-h3">Cancel this call?</h2>
                     <p className="text-2">This cannot be undone. You can always book a new time.</p>
+                    {problem}
                     <div className="flex flex-wrap gap-3">
                       <Button loading={busy} loadingLabel="Cancelling…" onClick={() => void cancel()}>Yes, cancel the call</Button>
-                      <Button variant="secondary" onClick={() => setMode('view')}>Keep the call</Button>
+                      <Button variant="secondary" onClick={() => open('view')}>Keep the call</Button>
                     </div>
                   </div>
                 ) : null}

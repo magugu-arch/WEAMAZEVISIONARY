@@ -52,7 +52,9 @@ export function SlotPicker({ meetingTypeId, timeZone, onTimeZone, selected, onSe
     return map;
   }, [state, timeZone]);
   const days = [...byDay.keys()];
-  const activeDay = day && byDay.has(day) ? day : days[0] ?? null;
+  // Coming back to the picker, it opens on the day of the time already chosen.
+  const chosen = selected ? dateKey(new Date(selected.startAt), timeZone) : null;
+  const activeDay = [day, chosen].find((d) => d && byDay.has(d)) ?? days[0] ?? null;
 
   return (
     <div className="space-y-8">

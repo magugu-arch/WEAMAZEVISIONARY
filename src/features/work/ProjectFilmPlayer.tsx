@@ -91,7 +91,7 @@ export function ProjectFilmPlayer({ film, invitation, textVersions = 'Captions a
             onClick={play}
             className={cn(
               invitation
-                ? cn('absolute! bottom-4 left-4 md:bottom-6 md:left-6', buttonClass('primary'))
+                ? cn('absolute! bottom-4 left-4 max-w-[calc(100%-2rem)]! md:bottom-6 md:left-6 md:max-w-[calc(100%-3rem)]!', buttonClass('primary'))
                 : 't-small absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex min-h-12 items-center gap-3 border border-[color-mix(in_srgb,var(--color-ivory)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-onyx)_82%,transparent)] px-5 font-medium text-ivory backdrop-blur-sm transition-[border-color,scale] duration-150 hover:border-ivory active:scale-[0.97] active:duration-0',
             )}
           >

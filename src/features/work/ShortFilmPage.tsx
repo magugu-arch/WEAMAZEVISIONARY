@@ -38,7 +38,7 @@ function Scene({ film, scene, index }: { film: ProjectFilm; scene: ShortFilmRele
       <details className="group" open={index === 0}>
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-4 py-4 [&::-webkit-details-marker]:hidden">
           <span className="t-meta text-2 w-24 shrink-0">{tc(scene.start)} to {tc(scene.end)}</span>
-          <h3 className="t-h3 flex-1">{index + 1}. {scene.title}</h3>
+          <h3 className="t-h3 min-w-0 flex-1">{index + 1}. {scene.title}</h3>
           <span aria-hidden="true" className="inline-block text-2xl leading-none transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none">+</span>
         </summary>
         <div className="grid gap-10 pb-10 pt-2 lg:grid-cols-12 lg:gap-6">
@@ -157,7 +157,7 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
             <h2 id="storyboard-title" className="t-display-2">{storyboard.title}</h2>
             <p className="text-2 max-w-[52ch]">{storyboard.caption}</p>
           </div>
-          <div className="mt-10"><Gallery items={storyboard.sheets} label={`${project.title} storyboard`} aspect="16 / 9" /></div>
+          <div className="mt-10"><Gallery items={storyboard.sheets} label={`${project.title} storyboard`} aspect="16 / 9" parallax={false} /></div>
         </Container>
       </Section>
 

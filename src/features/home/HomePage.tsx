@@ -144,7 +144,7 @@ export default function HomePage() {
       <Section surface="light" labelledBy="applications-title">
         <Container>
           <SectionHeading id="applications-title" eyebrow="Applications" index="06" title="Where clients bring us in." intro="Most projects start with one of these. Many connect several capabilities." />
-          <ul role="list" className="mt-16 grid border-t border-rule md:mt-20 md:grid-cols-2 lg:grid-cols-3">
+          <ul role="list" className="mt-16 grid grid-cols-1 border-t border-rule md:mt-20 md:grid-cols-2 lg:grid-cols-3">
             {applications.map((a, i) => (
               // Dividers sit between columns only: after the first of two (tablet), after the first two of three (desktop).
               <li key={a.title} className={`border-b border-rule ${i % 2 === 0 ? 'md:border-r' : ''} ${i % 3 === 2 ? 'lg:border-r-0' : 'lg:border-r'}`}>
@@ -177,7 +177,7 @@ export default function HomePage() {
               </div>
             </div>
             <div className="col-span-4 md:col-span-8 lg:col-span-5 lg:col-start-8" data-reveal>
-              <ResponsiveImage id="two-people-drafting-with-ruler" aspect="4 / 3" sizes="(min-width: 1024px) 40vw, 100vw" />
+              <ResponsiveImage id="two-people-drafting-with-ruler" aspect="4 / 3" sizes="(min-width: 1024px) 40vw, 100vw" parallax />
             </div>
           </div>
           <ol role="list" className="mt-16 grid gap-y-8 border-t border-rule pt-8 md:mt-24 md:grid-cols-5 md:gap-6">

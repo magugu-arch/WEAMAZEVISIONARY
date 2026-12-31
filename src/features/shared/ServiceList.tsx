@@ -18,7 +18,7 @@ export function ServiceList({ columns = 2, headingLevel = 3 }: { columns?: 1 | 2
             <span className="min-w-0">
               <H className="t-h3 flex items-center gap-3">
                 <ServiceIcon slug={s.slug} size={24} className="shrink-0" />
-                <span className="group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[6px]">{s.name}</span>
+                <span className="min-w-0 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[6px]">{s.name}</span>
               </H>
               <span className="text-2 mt-2 block max-w-[46ch]">{s.descriptor}</span>
             </span>

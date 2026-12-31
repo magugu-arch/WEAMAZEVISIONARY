@@ -79,7 +79,8 @@ test('offline edition: 320 px reflow, reduced motion and WCAG 2.2 AA scan', asyn
   await expect(film).toBeVisible();
   await expect(film).toHaveAttribute('controls', '');
   expect(await film.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  // One pass in the page itself: the page has no frames, and the usual way takes four times as long on so large a file.
+  const results = await new AxeBuilder({ page }).setLegacyMode().withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`);
   expect(summary, summary.join('\n')).toEqual([]);
   await ctx.close();

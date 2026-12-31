@@ -41,7 +41,7 @@ export function ShareBar({ title, path }: { title: string; path: string }) {
         <Icon as={MessageCircle} size={16} /> WhatsApp<span className="sr-only"> (opens WhatsApp)</span>
       </a>
       <button type="button" className={btn} onClick={() => void copy()}>
-        <Icon as={status === 'copied' ? Check : Link2} size={16} /> {status === 'copied' ? 'Link copied' : 'Copy link'}
+        <Icon as={status === 'copied' ? Check : Link2} size={16} /> {status === 'copied' ? 'Link copied' : status === 'failed' ? 'Could not copy' : 'Copy link'}
       </button>
       <span role="status" className="sr-only">{status === 'copied' ? 'Link copied to clipboard' : status === 'failed' ? 'Could not copy the link' : ''}</span>
     </div>

@@ -17,6 +17,7 @@ export function ProjectCard({ project, variant = 'standard', headingLevel = 3, p
           aspect={variant === 'compact' ? '4 / 3' : '16 / 10'}
           sizes={featured ? '(min-width: 1024px) 58vw, 100vw' : '(min-width: 1024px) 45vw, 100vw'}
           priority={priority}
+          parallax
           imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       </div>

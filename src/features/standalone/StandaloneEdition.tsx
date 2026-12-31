@@ -33,11 +33,11 @@ const img = (id: ImageId, w = 768) => {
   const width = [...i.widths].reverse().find((x) => x <= w) ?? i.widths[0]!;
   return { src: `/images/${i.id}-${width}.webp`, width, height: Math.round((i.height / i.width) * width), alt: i.alt, focal: i.focal };
 };
-function Picture({ id, w, className = '', ratio, eager = false, alt, parallax = false }: { id: ImageId; w?: number; className?: string; ratio?: string; eager?: boolean; alt?: string; parallax?: boolean }) {
+function Picture({ id, w, className = '', ratio, eager = false, alt, parallax = false }: { id: ImageId; w?: number; className?: string; ratio?: string; eager?: boolean; alt?: string; /** 'rail': the sideways rail around it carries the frame. */ parallax?: boolean | 'rail' }) {
   const m = img(id, w);
   const image = <img src={m.src} width={m.width} height={m.height} alt={alt ?? m.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${m.focal[0] * 100}% ${m.focal[1] * 100}%` }} />;
   return (
-    <div className={`relative overflow-hidden bg-onyx-raised ${className}`} style={{ aspectRatio: ratio ?? `${m.width} / ${m.height}` }} data-parallax-frame={parallax ? '' : undefined}>
+    <div className={`relative overflow-hidden bg-onyx-raised ${className}`} style={{ aspectRatio: ratio ?? `${m.width} / ${m.height}` }} data-parallax-frame={parallax === true ? '' : undefined}>
       {/* Parallax is pure CSS (scroll timelines), so it also runs where scripts cannot. */}
       {parallax ? <div data-parallax-layer="media">{image}</div> : image}
     </div>
@@ -245,14 +245,14 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                     </figure>
                   ) : null}
                   {/* Native horizontal scroll-snap: momentum, rubber-banding and swipe come from iOS/Android. */}
-                  <div className="relative mt-10">
+                  <div className="relative mt-10" data-parallax-frame="rail">
                     {/* Scrollable region must be keyboard-focusable (WCAG 2.1.1); arrow keys scroll it natively. */}
                     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
                     <div role="region" data-sa-rail tabIndex={0} aria-label={`${p.title} images — scroll sideways`} className="-mx-[var(--wv-margin)] overflow-x-auto scroll-px-[var(--wv-margin)] snap-x snap-mandatory px-[var(--wv-margin)] pb-4 [scrollbar-width:thin]">
                     <ul role="list" className="flex gap-4">
                       {p.gallery.map((g) => (
                         <li key={g.image} className="w-[82%] shrink-0 snap-start sm:w-[60%] lg:w-[44%]">
-                          <figure><Picture id={g.image} w={1024} ratio="16 / 10" /><figcaption className="t-caption text-2 mt-3">{g.caption}</figcaption></figure>
+                          <figure><Picture id={g.image} w={1024} ratio="16 / 10" parallax="rail" /><figcaption className="t-caption text-2 mt-3">{g.caption}</figcaption></figure>
                         </li>
                       ))}
                     </ul>

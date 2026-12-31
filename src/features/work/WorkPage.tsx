@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { RotateCcw } from 'lucide-react';
 import { Container, Section } from '@/components/layout/Section';
@@ -37,8 +37,9 @@ export default function WorkPage() {
   );
   const filtered = Boolean(service || status);
   const below = results.filter((p) => p !== lead);
+  // The same order with a filter on, so a film that is playing stays where it is and plays on.
   // A filter that only the first project matches still shows it in the list, not an empty space.
-  const cards = !filtered ? unfiltered : below.length ? below : results;
+  const cards = below.length ? unfiltered.filter((p) => below.includes(p)) : results;
   const servicesWithWork = publishedServices.filter((s) => publishedProjects.some((p) => p.services.includes(s.slug)));
   const set = (key: 'service' | 'status', value: string | null) => {
     const next = new URLSearchParams(params);
@@ -51,9 +52,13 @@ export default function WorkPage() {
     }).length;
     track({ name: 'work_filter_change', props: { filter_type: key, filter_value: value ?? 'all', result_count: count } });
   };
-  const reset = () => setParams(new URLSearchParams(), { replace: true, state: { stay: true } });
+  const everything = useRef<HTMLButtonElement>(null);
+  const reset = () => {
+    setParams(new URLSearchParams(), { replace: true, state: { stay: true } });
+    everything.current?.focus(); // the button pressed is about to go: focus stays with the filters
+  };
   const chip = (active: boolean, disabled = false) =>
-    cn('t-small inline-flex min-h-11 items-center gap-2 border px-4 transition-colors', active ? 'border-ivory bg-ivory text-onyx' : 'border-rule-strong hover:border-ivory', disabled && 'cursor-not-allowed opacity-40 hover:border-rule-strong');
+    cn('t-small inline-flex min-h-11 flex-wrap items-center gap-x-2 border px-4 py-2 text-left transition-colors', active ? 'border-ivory bg-ivory text-onyx' : 'border-rule-strong hover:border-ivory', disabled && 'cursor-not-allowed opacity-40 hover:border-rule-strong');
 
   return (
     <>
@@ -70,13 +75,13 @@ export default function WorkPage() {
       ) : null}
       <Section spacing="tight" className="pt-0 md:pt-0">
         <Container>
-          <div className="border-y border-rule py-6" role="group" aria-labelledby="filter-title">
+          <div className="border-y border-rule py-6" role="group" aria-labelledby="filter-title" data-needs-js>
             <h2 id="filter-title" className="sr-only">Filter work</h2>
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-12">
               <fieldset className="min-w-0">
                 <legend className="t-label text-2 mb-3">Capability</legend>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" aria-pressed={!service} className={chip(!service)} onClick={() => set('service', null)}>All</button>
+                  <button ref={everything} type="button" aria-pressed={!service} className={chip(!service)} onClick={() => set('service', null)}>All</button>
                   {servicesWithWork.map((s) => (
                     <button key={s.slug} type="button" aria-pressed={service === s.slug} className={chip(service === s.slug)} onClick={() => set('service', service === s.slug ? null : s.slug)}>
                       {s.shortName}
@@ -112,12 +117,15 @@ export default function WorkPage() {
           </div>
 
           {results.length ? (
-            <ul role="list" className="mt-16 grid gap-x-6 gap-y-20 lg:grid-cols-2">
+            // Not an anchor for the browser: on a refresh it returns to the visitor's place in the full
+            // list, and must not follow a card from there when the filter in the address shortens it.
+            <ul role="list" className="mt-16 grid gap-x-6 gap-y-20 [overflow-anchor:none] lg:grid-cols-2">
               {cards.map((p) => {
-                const full = !filtered && wide.includes(p);
+                // The film keeps its width, and so its player, whatever the filter.
+                const full = p === shortFilm || (!filtered && wide.includes(p));
                 return (
                   <li key={p.slug} className={cn(full && 'lg:col-span-2')}>
-                    {full && p === shortFilm ? <FilmFeature project={p} /> : <ProjectCard project={p} variant={full ? 'featured' : 'standard'} headingLevel={2} />}
+                    {p === shortFilm ? <FilmFeature project={p} /> : <ProjectCard project={p} variant={full ? 'featured' : 'standard'} headingLevel={2} />}
                   </li>
                 );
               })}

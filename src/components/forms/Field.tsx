@@ -128,6 +128,15 @@ export function Checkbox({ name, label, checked, onChange, error, children }: { 
   );
 }
 
+/** Moves to a field's own control, the first option of a group included, and brings that control on screen. */
+function goToField(key: string) {
+  const field = document.querySelector<HTMLElement>(`[data-field="${key.split('.').pop()}"]`);
+  const control = field?.matches('input, textarea, select') ? field : field?.querySelector<HTMLElement>('input:not(:disabled)');
+  control?.focus({ preventScroll: true });
+  // Options and tick boxes are drawn by their label; the input itself has no size.
+  (control?.closest('label') ?? control ?? field)?.scrollIntoView({ block: 'center' });
+}
+
 /** Error summary: focusable, lists problems and links to each field (V11.21). */
 export function ErrorSummary({ errors, labels, id = 'error-summary' }: { errors: Record<string, string>; labels: Record<string, string>; id?: string }) {
   const entries = Object.entries(errors);
@@ -138,7 +147,7 @@ export function ErrorSummary({ errors, labels, id = 'error-summary' }: { errors:
       <ul className="t-small mt-3 space-y-1.5 pl-6">
         {entries.map(([k, msg]) => (
           <li key={k} className="list-disc">
-            <a href={`#${k}`} className="underline underline-offset-4" onClick={(e) => { e.preventDefault(); const el = document.querySelector<HTMLElement>(`[data-field="${k.split('.').pop()}"]`); (el?.matches('fieldset') ? el.querySelector<HTMLElement>('input') : el)?.focus(); el?.scrollIntoView({ block: 'center' }); }}>
+            <a href={`#${k}`} className="underline underline-offset-4" onClick={(e) => { e.preventDefault(); goToField(k); }}>
               {labels[k] ?? k}: {msg}
             </a>
           </li>

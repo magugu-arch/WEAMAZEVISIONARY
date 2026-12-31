@@ -13,7 +13,7 @@ export function Footer() {
   const services = publishedServices.slice(0, 4);
   const capabilities = publishedServices.slice(4);
   // Single-line links keep a 40 px target; links that wrap in a narrow column get the same air between them.
-  const col = 't-small flex min-h-10 items-center py-2 leading-snug text-platinum hover:text-ivory';
+  const col = 't-small flex min-h-10 items-center py-2 leading-snug text-platinum [overflow-wrap:anywhere] hover:text-ivory';
   return (
     <footer id="site-links" className="surface-dark border-t border-[color-mix(in_srgb,var(--color-ivory)_10%,transparent)]" data-surface="dark">
       <div className="wv-container pb-10 pt-20 md:pt-24">
@@ -47,7 +47,7 @@ export function Footer() {
               <li><AppLink to="/book-a-call" className={col}>Book a discovery call</AppLink></li>
               <li><AppLink to="/contact" className={col}>Contact and partnerships</AppLink></li>
               {/* If the address must wrap in a narrow column, it breaks once, after the @. */}
-              {email ? <li className="min-w-0"><a href={`mailto:${email}`} className={`${col} [overflow-wrap:anywhere]`}><span>{email.split('@')[0]}@<wbr />{email.split('@')[1]}</span></a></li> : null}
+              {email ? <li className="min-w-0"><a href={`mailto:${email}`} className={col}><span>{email.split('@')[0]}@<wbr />{email.split('@')[1]}</span></a></li> : null}
             </ul>
           </nav>
         </div>

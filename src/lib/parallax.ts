@@ -15,15 +15,25 @@ export function supportsScrollTimeline(): boolean {
   return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline: view()');
 }
 
-/** Progress of a frame through the viewport: 'cover' (enter→exit) or 'exit' (top at viewport top → bottom at viewport top). */
-export function frameProgress(top: number, height: number, viewport: number, range: 'cover' | 'exit'): number {
-  const p = range === 'cover' ? (viewport - top) / (viewport + height) : -top / height;
+/**
+ * Progress of a frame through the viewport, by the CSS range names: 'cover' (first pixel in →
+ * last pixel out), 'entry' (first pixel in → as much on screen as fits) and 'exit' (the reverse).
+ */
+export function frameProgress(top: number, height: number, viewport: number, range: 'cover' | 'entry' | 'exit'): number {
+  const fits = Math.min(height, viewport);
+  const p = range === 'cover' ? (viewport - top) / (viewport + height) : range === 'entry' ? (viewport - top) / fits : 1 - (top + height) / fits;
   return Math.min(1, Math.max(0, p));
 }
 
-/** Translation in px for a layer at progress p. Depth layers travel −a → +a; the hero travels 0 → shift. */
-export function layerOffset(kind: string, p: number, amplitude: number, heroShift: number): number {
-  return kind === 'hero' ? p * heroShift : (p * 2 - 1) * amplitude;
+/**
+ * How far a picture stands from its place, in px. It slides in from −depth while its frame
+ * arrives, rests while the frame is whole on screen, and slides on to +depth as it leaves.
+ * Never more than the part of the frame that is off screen, so no edge of it shows.
+ */
+export function pictureOffset(top: number, height: number, viewport: number, depth: number): number {
+  const short = 1 - frameProgress(top, height, viewport, 'entry');
+  const gone = frameProgress(top, height, viewport, 'exit');
+  return (gone * gone - short * short) * depth;
 }
 
 export function initParallaxFallback(root: ParentNode = document): () => void {
@@ -48,10 +58,12 @@ export function initParallaxFallback(root: ParentNode = document): () => void {
     for (const layer of visible) {
       const frame = layer.closest<HTMLElement>('[data-parallax-frame]');
       if (!frame) continue;
-      const r = frame.getBoundingClientRect();
       const kind = layer.dataset.parallaxLayer ?? 'media';
-      const p = frameProgress(r.top, r.height, vh, kind === 'hero' ? 'exit' : 'cover');
-      const y = layerOffset(kind, p, readPx(layer, '--wv-parallax', r.height), readPx(layer, '--wv-hero-shift', layer.offsetHeight));
+      // A picture's own window, which in a rail is not the frame.
+      const r = (kind === 'media' ? layer.parentElement ?? frame : frame).getBoundingClientRect();
+      const y = kind === 'media' ? pictureOffset(r.top, r.height, vh, readPx(layer, '--wv-depth', r.height))
+        : kind === 'hero' ? frameProgress(r.top, r.height, vh, 'exit') * readPx(layer, '--wv-hero-shift', layer.offsetHeight)
+        : (frameProgress(r.top, r.height, vh, 'cover') * 2 - 1) * readPx(layer, '--wv-parallax', r.height);
       layer.style.translate = `0 ${y.toFixed(2)}px`;
     }
   };
@@ -59,9 +71,9 @@ export function initParallaxFallback(root: ParentNode = document): () => void {
 
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
-      const layer = (e.target as HTMLElement).querySelector<HTMLElement>('[data-parallax-layer]');
-      if (!layer) continue;
-      if (e.isIntersecting) visible.add(layer); else visible.delete(layer);
+      for (const layer of (e.target as HTMLElement).querySelectorAll<HTMLElement>('[data-parallax-layer]')) {
+        if (e.isIntersecting) visible.add(layer); else visible.delete(layer);
+      }
     }
     schedule();
   }, { rootMargin: '10% 0px' });

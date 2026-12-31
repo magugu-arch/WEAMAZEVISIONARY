@@ -24,36 +24,51 @@
 }
 
 /* ── Parallax (V10 §12) ─────────────────────────────────────────────────────────
-   Depth for a few editorial media moments and the CI motifs, never for text.
-   - Compositor-driven CSS scroll timelines; only the `translate` property moves,
-     so it composes with reveal transforms and never triggers layout.
-   - A frame ([data-parallax-frame]) is the timeline subject and stays fixed in
-     layout; its layer drifts inside it, so nothing can slide over adjacent text
-     and there is zero layout shift. Media layers carry overscan equal to their
-     travel, so an edge is never exposed.
-   - Low amplitude, clamped per breakpoint. Off under reduced motion (the layer
-     then sits flush, with no overscan). Browsers without scroll timelines get a
-     small rAF fallback on precise-pointer devices only (src/lib/parallax.ts).
-   - Frames and their ancestors must not be scroll containers: use overflow: clip,
-     not hidden, on sections that contain one. */
-:root { --wv-parallax: 20px; --wv-hero-shift: calc(2 * var(--wv-parallax)); }
+   Depth for pictures and the CI motifs, never for text. A frame
+   ([data-parallax-frame]) is the timeline subject and stays fixed in layout; its layer
+   moves inside it, so nothing can slide over adjacent text and there is no layout shift.
+   Only `translate` moves, on CSS scroll timelines the compositor drives.
+
+   Pictures ("media") move while their frame crosses an edge of the screen: they slide
+   into place as it arrives, sit exactly as they were framed while it is whole on screen,
+   and slide on as it leaves. What the slide uncovers is always the part of the frame that
+   is off screen: at progress p of the arrival, (1 − p) of the frame is still below the
+   edge and the picture is only depth × (1 − p)² short of it. So pictures need no spare
+   edge, and no logo or face is enlarged or cropped to make room for the movement.
+   The easing is quadratic, so the speed reaches zero where the picture comes to rest.
+
+   Motifs drift slowly in their own lanes; the home film recedes as the page leaves it.
+   Films keep still while they are watched. Reduced motion: nothing moves. Browsers
+   without scroll timelines get a small rAF fallback on precise-pointer devices only
+   (src/lib/parallax.ts). Frames and their ancestors must not be scroll containers: use
+   overflow: clip, not hidden, on sections that contain one. A sideways rail of pictures
+   carries the frame on its wrapper, outside the scroller. */
+:root { --wv-depth: 22%; --wv-parallax: 20px; --wv-hero-shift: calc(2 * var(--wv-parallax)); }
 @media (min-width: 48rem) { :root { --wv-parallax: 32px; } }
 @media (min-width: 64rem) { :root { --wv-parallax: 44px; --wv-hero-shift: 24%; } }
 
 [data-parallax-frame] { view-timeline: --wv-frame block; view-timeline-inset: 0px; } /* not scroll-padding */
 [data-parallax-layer] { position: absolute; inset: 0; }
 
-@keyframes wv-parallax-depth { from { translate: 0 calc(-1 * var(--wv-parallax)); } to { translate: 0 var(--wv-parallax); } }
+@keyframes wv-parallax-arrive { from { translate: 0 calc(-1 * var(--wv-depth)); } to { translate: 0 0; } }
+@keyframes wv-parallax-leave { from { translate: 0 0; } to { translate: 0 var(--wv-depth); } }
+@keyframes wv-parallax-drift { from { translate: 0 calc(-1 * var(--wv-parallax)); } to { translate: 0 var(--wv-parallax); } }
 @keyframes wv-parallax-hero { from { translate: 0 0; } to { translate: 0 var(--wv-hero-shift); } }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-parallax-layer="media"] { inset: calc(-1 * var(--wv-parallax)) 0; }
   /* Below lg the hero film sits in a window above the text: overscan upward only. */
   [data-parallax-layer="hero"] { top: calc(-1 * var(--wv-hero-shift)); }
   @media (min-width: 64rem) { [data-parallax-layer="hero"] { top: 0; } }
 
   @supports (animation-timeline: view()) {
-    [data-parallax-layer] { animation: wv-parallax-depth auto linear both; animation-timeline: --wv-frame; animation-range: cover; }
-    [data-parallax-layer="hero"] { animation-name: wv-parallax-hero; animation-range: exit; }
+    [data-parallax-layer="media"] {
+      animation: wv-parallax-arrive auto cubic-bezier(0.333, 0.667, 0.667, 1) backwards, wv-parallax-leave auto cubic-bezier(0.333, 0, 0.667, 0.333) forwards;
+      animation-timeline: --wv-frame, --wv-frame;
+      animation-range: entry, exit;
+    }
+    [data-parallax-layer="motif"] { animation: wv-parallax-drift auto linear both; animation-timeline: --wv-frame; animation-range: cover; }
+    [data-parallax-layer="hero"] { animation: wv-parallax-hero auto linear both; animation-timeline: --wv-frame; animation-range: exit; }
+    /* A rail's wrapper ends below its captions, so its pictures come to rest a little sooner. */
+    [data-parallax-frame="rail"] [data-parallax-layer="media"] { animation-range: entry 0% entry 65%, exit; }
   }
 }

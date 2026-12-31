@@ -353,3 +353,116 @@ test('time spent before the scripts arrived, or on a saved draft, counts as time
   await send.click();
   expect(((await request).postDataJSON() as { elapsed: number }).elapsed).toBeGreaterThan(1500);
 });
+
+// ---- Links and buttons lead somewhere: the focus and the message stay with the visitor. ----
+
+const focused = (page: Page) => page.evaluate(() => { const e = document.activeElement as HTMLInputElement | null; return e ? `${e.tagName} ${e.getAttribute('name') ?? (e.textContent ?? '').trim()}` : ''; });
+
+test('the error box’s links reach the control itself, on screen', async ({ page }) => {
+  await page.goto('/contact', { waitUntil: 'load' });
+  const send = page.getByRole('button', { name: 'Send request' });
+  await expect(send).toBeEnabled();
+  await send.click();
+  const consent = page.locator('input[name="consent"]');
+  await page.locator('#error-summary').getByRole('link', { name: /^Consent/ }).press('Enter');
+  await expect(consent).toBeFocused();
+  await expect(page.locator('label:has(input[name="consent"])')).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Space');
+  await expect(consent).toBeChecked();
+  // A small window, or a large one at 200% zoom: the option in focus is the one on screen.
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.goto('/start-a-project', { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#error-summary').getByRole('link', { name: /^Services/ }).press('Enter');
+  const first = page.locator('label:has(input[name="services"])').first();
+  await expect(first.locator('input')).toBeFocused();
+  await expect(first).toBeInViewport({ ratio: 1 });
+});
+
+test('after a failed send the focus is still on the button, and pressing it again sends again', async ({ page }) => {
+  let sends = 0;
+  await page.route('**/api/enquiries', async (route) => { sends++; await new Promise((r) => setTimeout(r, 300)); await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":{"code":"unavailable","message":"Please try again."}}' }); });
+  await fillContact(page, 'We would like a short film for a launch next spring.');
+  const send = page.locator('form button[type="submit"]');
+  await expect(send).toBeEnabled();
+  await send.focus();
+  await page.keyboard.press('Enter');
+  await expect(send).toHaveAttribute('aria-busy', 'true');
+  await page.keyboard.press('Enter'); // while it is sending, nothing more is sent
+  await expect(page.getByText('Your request has not been sent')).toBeVisible();
+  await expect(send).toBeFocused();
+  expect(sends).toBe(1);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => sends).toBe(2);
+});
+
+test('project brief: an error answered by the tick box beside it goes away', async ({ page }) => {
+  await page.goto('/start-a-project', { waitUntil: 'load' });
+  await page.locator('label:has(input[name="services"])').first().click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel(/^Background/).fill('We are opening a small shop and need a website for it.');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#error-summary').getByRole('link', { name: /^Organisation/ })).toBeVisible();
+  await page.locator('label:has(input[name="isIndividual"])').click();
+  await expect(page.locator('#error-summary')).toHaveCount(0);
+});
+
+test('a refused clipboard is said on the button', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('refused')) } }); });
+  await page.goto('/insights/before-you-brief-a-creative-technology-studio', { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Copy link' }).first().click();
+  await expect(page.getByRole('button', { name: 'Could not copy' }).first()).toBeVisible();
+  await page.goto('/contact', { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Copy email address' }).click();
+  await expect(page.getByRole('button', { name: 'Could not copy email address' })).toBeVisible();
+});
+
+for (const [name, width, height] of [['phone', 390, 844], ['desktop', 1366, 768]] as const) {
+  test(`booking (${name}): a failure is said beside the button; a change of time is confirmed on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/book-a-call', { waitUntil: 'load' });
+    const times = page.getByRole('group', { name: /^Times on/ }).getByRole('button');
+    const days = page.getByRole('group', { name: 'Choose a day' }).getByRole('button');
+    await days.nth(1).click();
+    await times.first().click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    // Back at the times, the chosen one is still marked, on its own day.
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(times.first()).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Your name').fill('Test Visitor');
+    await page.getByLabel(/^Email/).fill('visitor@example.com');
+    await page.locator('label:has(input[name="consent"])').click();
+    await page.getByRole('button', { name: 'Review' }).click();
+
+    await page.route('**/api/booking/bookings', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":{"code":"upstream","message":"The calendar did not answer."}}' }));
+    const confirm = page.getByRole('button', { name: /^Confirm/ });
+    await confirm.click();
+    await expect(page.getByText('Nothing has been booked')).toBeInViewport();
+    await expect(confirm).toBeInViewport();
+    await page.unroute('**/api/booking/bookings');
+    await confirm.click();
+    await expect(page.getByTestId('booking-when')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Reschedule or cancel' }).click();
+    await page.getByRole('button', { name: 'Reschedule' }).click();
+    await expect.poll(() => focused(page)).toBe('H2 Choose a new time');
+    const keep = page.getByRole('button', { name: 'Confirm new time' });
+    await days.nth(2).click();
+    await times.nth(1).click();
+    await expect(keep).toBeEnabled();
+    // Keeping the current time drops the choice.
+    await page.getByRole('button', { name: 'Keep current time' }).click();
+    await page.getByRole('button', { name: 'Reschedule' }).click();
+    await expect(keep).toBeDisabled();
+    await days.nth(2).click();
+    await times.nth(1).click();
+    await keep.click();
+    await expect(page.getByText('Rescheduled. The calendar confirmed the new time.')).toBeInViewport();
+    await page.getByRole('button', { name: 'Cancel call' }).click();
+    await expect(page.getByRole('group', { name: 'Cancel this call?' })).toBeFocused();
+    await page.getByRole('button', { name: 'Yes, cancel the call' }).click();
+    await expect(page.getByText('Cancelled. The calendar confirmed the cancellation.')).toBeInViewport();
+  });
+}

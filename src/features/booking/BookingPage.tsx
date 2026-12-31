@@ -168,7 +168,7 @@ function BookingFlow({ config }: { config: BookingConfig }) {
       {config.mode === 'mock' ? <MockBanner /> : null}
       <p className="t-meta text-2" aria-live="polite">Step {stage === 'choose' ? 1 : stage === 'details' ? 2 : 3} of 3</p>
       <h2 ref={heading} tabIndex={-1} className="t-display-3 outline-none">{stage === 'choose' ? 'Choose a meeting and a time' : stage === 'details' ? 'Your details' : 'Review and confirm'}</h2>
-      {failure ? <Alert tone={stage === 'choose' ? 'warning' : 'error'} title={stage === 'choose' ? 'That time is no longer available' : 'Nothing has been booked'}><p>{failure}</p></Alert> : null}
+      {failure && stage === 'choose' ? <Alert tone="warning" title="That time is no longer available"><p>{failure}</p></Alert> : null}
 
       {stage === 'choose' ? (
         <>
@@ -208,8 +208,9 @@ function BookingFlow({ config }: { config: BookingConfig }) {
             <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Attendee</dt><dd className="break-words">{form.name} · {form.email}</dd></div>
           </dl>
           <p className="t-small text-2">You will be able to reschedule or cancel using the private link shown after confirmation. The time is checked again with the calendar before it is booked.</p>
+          {failure ? <Alert tone="error" title="Nothing has been booked"><p>{failure}</p></Alert> : null}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-8">
-            <button type="button" className="inline-flex min-h-12 items-center font-medium" onClick={() => go('details')}>Back</button>
+            <button type="button" className="inline-flex min-h-12 items-center font-medium" onClick={() => { setFailure(null); go('details'); }}>Back</button>
             <Button icon="arrow" loading={submitting} loadingLabel="Confirming with the calendar…" onClick={() => void confirm()}>{config.mode === 'mock' ? 'Confirm (mock)' : 'Confirm booking'}</Button>
           </div>
         </div>

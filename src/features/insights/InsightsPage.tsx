@@ -38,7 +38,7 @@ export default function InsightsPage() {
               {rest.map((a) => (
                 <li key={a.slug}>
                   <article className="group relative">
-                    <ResponsiveImage id={a.heroImage} aspect="16 / 10" sizes="(min-width: 768px) 45vw, 100vw" />
+                    <ResponsiveImage id={a.heroImage} aspect="16 / 10" sizes="(min-width: 768px) 45vw, 100vw" parallax />
                     <p className="t-label text-2 mt-6">{a.category}</p>
                     <h2 className="t-h3 mt-3">
                       <AppLink to={`/insights/${a.slug}`} className="no-underline after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">{a.title}</AppLink>

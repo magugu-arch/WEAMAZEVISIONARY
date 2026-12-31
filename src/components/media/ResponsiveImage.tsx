@@ -35,7 +35,7 @@ export function ResponsiveImage({
   /** CSS aspect-ratio for the frame, e.g. "4 / 5". Defaults to the image's own ratio. */
   aspect?: string;
   fit?: 'cover' | 'contain';
-  /** Depth parallax inside a fixed frame (motion.css). Use on at most two or three editorial images per page. */
+  /** Depth parallax inside a fixed frame (motion.css): for pictures of a scene, not for boards and screens shown to be read whole. */
   parallax?: boolean;
 }) {
   const img = images[id];

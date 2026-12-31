@@ -243,7 +243,9 @@ export default function ProjectBuilderPage() {
   const conflict = result?.kind === 'conflict';
 
   // Only this step's: the browser's own Back button changes the step without clearing them.
-  const shown = Object.fromEntries(Object.entries(errors).filter(([k]) => (k.includes('.') ? k.startsWith(`${step.id}.`) : step.id === 'review')));
+  // Someone enquiring as an individual has answered the question about an organisation.
+  const answered = (k: string) => k === 'context.organisation' && draft.context.isIndividual;
+  const shown = Object.fromEntries(Object.entries(errors).filter(([k]) => !answered(k) && (k.includes('.') ? k.startsWith(`${step.id}.`) : step.id === 'review')));
   const e = (k: string) => shown[k];
   return (
     <>
