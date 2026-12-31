@@ -118,7 +118,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
               </div>
             </div>
             <div className="wv-container relative pb-16 pt-8 md:pt-12 lg:pb-24 lg:pt-14">
-              <div className="max-w-[48rem] lg:max-w-[68rem]" data-hero-copy="">
+              <div className="max-w-[48rem] lg:max-w-[68rem]" data-hero-copy="" data-parallax-text="first">
                 <p className="t-label text-gold">{hero.eyebrow}</p>
                 <h1 id="hero-title" className="t-display-1 mt-6"><span className="block">Ideas with intent.</span><span className="block">Experiences with impact.</span></h1>
                 <p className="t-body-lg mt-6 max-w-[36rem] text-ivory">{hero.support}</p>
@@ -148,12 +148,14 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
             {/* From xl the ascent line has its own lane; text keeps to columns 1–9. */}
             <div className="wv-grid">
               <div className="col-span-4 md:col-span-8 lg:col-span-12 xl:col-span-9">
-                <p className="t-label text-2"><span className="t-meta text-accent mr-3">01</span>The studio</p>
-                <h2 id="statement-title" className="t-display-2 mt-6 max-w-[18ch]">Where human imagination and intelligent technology meet.</h2>
-                <p className="t-body-lg text-2 mt-8 max-w-[58ch]">{settings.positioning}</p>
+                <div data-parallax-text="group">
+                  <p className="t-label text-2"><span className="t-meta text-accent mr-3">01</span>The studio</p>
+                  <h2 id="statement-title" className="t-display-2 mt-6 max-w-[18ch]">Where human imagination and intelligent technology meet.</h2>
+                  <p className="t-body-lg text-2 mt-8 max-w-[58ch]">{settings.positioning}</p>
+                </div>
                 <ul role="list" className="mt-16 grid gap-10 md:grid-cols-3 md:gap-6">
                   {philosophy.map((p, i) => (
-                    <li key={p.id} className="border-t border-rule pt-6"><p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="t-display-3 mt-4">{p.title}</h3><p className="text-2 mt-4">{p.text}</p></li>
+                    <li key={p.id} className="border-t border-rule pt-6"><div data-parallax-text="self" data-parallax-near=""><p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="t-display-3 mt-4">{p.title}</h3><p className="text-2 mt-4">{p.text}</p></div></li>
                   ))}
                 </ul>
               </div>
@@ -166,9 +168,11 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
 
         <section id="services" aria-labelledby="services-title" className="surface-light py-20 md:py-28" data-surface="light">
           <div className="wv-container">
-            <p className="t-label text-2"><span className="t-meta text-accent mr-3">02</span>What we do</p>
-            <h2 id="services-title" className="t-display-2 mt-6 max-w-[22ch]">One studio, from the first idea to the finished experience.</h2>
-            <p className="t-body-lg text-2 mt-6 max-w-[56ch]">Eight connected capabilities. Open any of them to see what it covers, how it works and where its scope ends.</p>
+            <div data-parallax-text="group">
+              <p className="t-label text-2"><span className="t-meta text-accent mr-3">02</span>What we do</p>
+              <h2 id="services-title" className="t-display-2 mt-6 max-w-[22ch]">One studio, from the first idea to the finished experience.</h2>
+              <p className="t-body-lg text-2 mt-6 max-w-[56ch]">Eight connected capabilities. Open any of them to see what it covers, how it works and where its scope ends.</p>
+            </div>
             <div className="mt-12 border-t border-rule">
               {publishedServices.map((s, i) => (
                 <details key={s.slug} className="sa-details group border-b border-rule">
@@ -206,22 +210,26 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
 
         <section id="work" aria-labelledby="work-title" className="surface-dark py-20 md:py-28">
           <div className="wv-container">
-            <p className="t-label text-2"><span className="t-meta text-accent mr-3">03</span>Selected work</p>
-            <h2 id="work-title" className="t-display-2 mt-6">Work, labelled honestly.</h2>
-            <p className="t-body-lg text-2 mt-6 max-w-[56ch]">Every project is marked as client work, a studio concept or a capability demonstration, so you always know what you are looking at.</p>
+            <div data-parallax-text="group">
+              <p className="t-label text-2"><span className="t-meta text-accent mr-3">03</span>Selected work</p>
+              <h2 id="work-title" className="t-display-2 mt-6">Work, labelled honestly.</h2>
+              <p className="t-body-lg text-2 mt-6 max-w-[56ch]">Every project is marked as client work, a studio concept or a capability demonstration, so you always know what you are looking at.</p>
+            </div>
             <div className="mt-16 space-y-24">
               {publishedProjects.map((p) => (
                 <article key={p.slug} aria-labelledby={`p-${p.slug}`}>
-                  <div className="flex flex-wrap items-center gap-4">
-                    <span className="t-label inline-flex items-center gap-2 border border-rule-strong px-2 py-1.5"><span aria-hidden="true" className="inline-block h-1.5 w-1.5 border border-current" />{STATUS_LABELS[p.status]}</span>
-                    <span className="t-small text-2">{statusDescription(p)}</span>
+                  <div data-parallax-text="group">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span className="t-label inline-flex items-center gap-2 border border-rule-strong px-2 py-1.5"><span aria-hidden="true" className="inline-block h-1.5 w-1.5 border border-current" />{STATUS_LABELS[p.status]}</span>
+                      <span className="t-small text-2">{statusDescription(p)}</span>
+                    </div>
+                    <h3 id={`p-${p.slug}`} className="t-display-3 mt-6">{p.title}</h3>
+                    <p className="text-2 mt-3 max-w-[60ch]">{p.summary}</p>
+                    <p className="t-meta text-2 mt-4">{[p.film ? `Film ${p.film.durationLabel}` : null, p.year, ...p.services.map(serviceName)].filter(Boolean).join(' · ')}</p>
+                    {p.link ? <p className="mt-4"><a href={p.link.url} rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-4">{p.link.label}</a></p> : null}
                   </div>
-                  <h3 id={`p-${p.slug}`} className="t-display-3 mt-6">{p.title}</h3>
-                  <p className="text-2 mt-3 max-w-[60ch]">{p.summary}</p>
-                  <p className="t-meta text-2 mt-4">{[p.film ? `Film ${p.film.durationLabel}` : null, p.year, ...p.services.map(serviceName)].filter(Boolean).join(' · ')}</p>
-                  {p.link ? <p className="mt-4"><a href={p.link.url} rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-4">{p.link.label}</a></p> : null}
                   {p.statement ? (
-                    <div className="mt-10 border-t border-rule pt-6">
+                    <div className="mt-10 border-t border-rule pt-6" data-parallax-text="group" data-parallax-near="">
                       <p className="t-label text-2">{p.statement.label}</p>
                       <p className="t-display-2 mt-4 max-w-[18ch]">{p.statement.text}</p>
                     </div>
@@ -282,8 +290,8 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                     </>
                   ) : (
                     <div className="mt-8 grid gap-8 md:grid-cols-2">
-                      <div><h4 className="t-label text-2">Challenge</h4>{p.challenge.map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
-                      <div><h4 className="t-label text-2">{p.film ? 'Insight and idea' : 'Idea'}</h4>{(p.film ? [...p.insight, ...p.idea] : p.idea).map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
+                      <div data-parallax-text="self" data-parallax-near=""><h4 className="t-label text-2">Challenge</h4>{p.challenge.map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
+                      <div data-parallax-text="self" data-parallax-near=""><h4 className="t-label text-2">{p.film ? 'Insight and idea' : 'Idea'}</h4>{(p.film ? [...p.insight, ...p.idea] : p.idea).map((t, i) => <p key={i} className="mt-3">{t}</p>)}</div>
                     </div>
                   )}
                   {p.principles ? (
@@ -334,16 +342,20 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
 
         <section id="approach" aria-labelledby="approach-title" className="surface-raised py-20 md:py-28">
           <div className="wv-container">
-            <p className="t-label text-2"><span className="t-meta text-accent mr-3">04</span>Approach</p>
-            <h2 id="approach-title" className="t-display-2 mt-6 max-w-[22ch]">Six stages, each with a clear output and a decision point.</h2>
+            <div data-parallax-text="group">
+              <p className="t-label text-2"><span className="t-meta text-accent mr-3">04</span>Approach</p>
+              <h2 id="approach-title" className="t-display-2 mt-6 max-w-[22ch]">Six stages, each with a clear output and a decision point.</h2>
+            </div>
             <ol role="list" className="mt-14 grid gap-0 lg:grid-cols-6 lg:gap-6">
               {approachStages.map((s, i) => (
                 <li key={s.id} className="relative border-l border-rule pb-10 pl-6 lg:border-l-0 lg:border-t lg:pb-0 lg:pl-0 lg:pt-6">
                   <span aria-hidden="true" className="absolute -left-[3px] top-0 h-[5px] w-[5px] bg-gold lg:-top-[3px] lg:left-0" />
-                  <p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="t-h3 mt-3">{s.name}</h3>
-                  <p className="t-small text-2 mt-3">{s.purpose}</p>
-                  <p className="t-small mt-4"><span className="t-label text-2 mr-2">Output</span>{s.output}</p>
-                  <p className="t-small mt-2"><span className="t-label text-2 mr-2">Gate</span>{s.gate}</p>
+                  <div data-parallax-text="self" data-parallax-near="">
+                    <p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="t-h3 mt-3">{s.name}</h3>
+                    <p className="t-small text-2 mt-3">{s.purpose}</p>
+                    <p className="t-small mt-4"><span className="t-label text-2 mr-2">Output</span>{s.output}</p>
+                    <p className="t-small mt-2"><span className="t-label text-2 mr-2">Gate</span>{s.gate}</p>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -353,7 +365,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
         <section id="studio" aria-labelledby="ai-title" className="surface-dark py-20 md:py-28">
           <div className="wv-container grid gap-12 lg:grid-cols-12 lg:gap-6">
             <div className="lg:col-span-5"><Picture id="reviewing-gold-line-artwork" ratio="4 / 5" parallax /></div>
-            <div className="lg:col-span-6 lg:col-start-7 lg:self-center">
+            <div className="lg:col-span-6 lg:col-start-7 lg:self-center" data-parallax-text="group">
               <p className="t-label text-2"><span className="t-meta text-accent mr-3">05</span>Human-led AI</p>
               <h2 id="ai-title" className="t-display-2 mt-6">{humanLedAi.title}</h2>
               <p className="t-body-lg text-2 mt-6">{humanLedAi.intro}</p>
@@ -366,8 +378,10 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
 
         <section aria-labelledby="applications-title" className="surface-light py-20 md:py-28" data-surface="light">
           <div className="wv-container">
-            <p className="t-label text-2"><span className="t-meta text-accent mr-3">06</span>Applications</p>
-            <h2 id="applications-title" className="t-display-2 mt-6">Where clients bring us in.</h2>
+            <div data-parallax-text="group">
+              <p className="t-label text-2"><span className="t-meta text-accent mr-3">06</span>Applications</p>
+              <h2 id="applications-title" className="t-display-2 mt-6">Where clients bring us in.</h2>
+            </div>
             <ul role="list" className="mt-12 grid border-t border-rule md:grid-cols-2 lg:grid-cols-3">
               {applications.map((a, i) => (
                 <li key={a.title} className="border-b border-rule p-6 md:p-8">
@@ -381,22 +395,24 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
 
         <section aria-labelledby="collab-title" className="surface-raised py-20 md:py-28">
           <div className="wv-container grid gap-12 lg:grid-cols-12 lg:gap-6">
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6" data-parallax-text="group">
               <p className="t-label text-2"><span className="t-meta text-accent mr-3">07</span>Global collaboration</p>
               <h2 id="collab-title" className="t-display-2 mt-6">{collaboration.title}</h2>
               <p className="t-body-lg text-2 mt-6">{collaboration.intro}</p>
             </div>
             <div className="lg:col-span-5 lg:col-start-8"><Picture id="two-people-drafting-with-ruler" ratio="4 / 3" parallax /></div>
             <ol role="list" className="grid gap-y-8 border-t border-rule pt-8 md:grid-cols-5 md:gap-6 lg:col-span-12">
-              {collaboration.steps.map((s, i) => <li key={s.title}><p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="mt-3 font-medium">{s.title}</h3><p className="t-small text-2 mt-2">{s.text}</p></li>)}
+              {collaboration.steps.map((s, i) => <li key={s.title}><div data-parallax-text="self" data-parallax-near=""><p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="mt-3 font-medium">{s.title}</h3><p className="t-small text-2 mt-2">{s.text}</p></div></li>)}
             </ol>
           </div>
         </section>
 
         <section id="insights" aria-labelledby="insights-title" className="surface-dark py-20 md:py-28">
           <div className="wv-container">
-            <p className="t-label text-2"><span className="t-meta text-accent mr-3">08</span>Insights</p>
-            <h2 id="insights-title" className="t-display-2 mt-6">Thinking you can use.</h2>
+            <div data-parallax-text="group">
+              <p className="t-label text-2"><span className="t-meta text-accent mr-3">08</span>Insights</p>
+              <h2 id="insights-title" className="t-display-2 mt-6">Thinking you can use.</h2>
+            </div>
             <div className="mt-12 border-t border-rule">
               {publishedInsights.map((a) => (
                 <details key={a.slug} className="sa-details border-b border-rule">
@@ -414,13 +430,13 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
         <section id="next-steps" aria-labelledby="next-title" className="surface-dark relative overflow-clip border-t border-rule">
           <div className="wv-container">
             <div className="wv-grid">
-              <div className="col-span-4 py-24 md:col-span-8 md:py-32 lg:col-span-7 lg:py-36">
+              <div className="col-span-4 py-24 md:col-span-8 md:py-32 lg:col-span-7 lg:py-36" data-parallax-text="group">
                 <h2 id="next-title" className="t-display-2">Have an idea worth making real?</h2>
                 <p className="t-body-lg text-2 mt-6 max-w-[58ch]">Before a first conversation, it helps to think about: the objective in one sentence, who the work is for, who decides, what you already have and can use, any constraints, timing and what it depends on, a sense of investment, and how you will judge success.</p>
                 {email ? (
                   /* A request box that needs no server and no JavaScript: the browser turns the
                      two fields into a new email to the studio (HTML "mail with headers"). */
-                  <form action={`mailto:${email}`} method="get" aria-labelledby="request-title" className="mt-10 max-w-[60ch] border border-rule-strong">
+                  <form action={`mailto:${email}`} method="get" aria-labelledby="request-title" className="mt-10 max-w-[60ch] border border-rule-strong" data-still="">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-rule px-5 py-4">
                       <p id="request-title" className="t-label text-2">Write to the studio</p>
                       <p className="t-small min-w-0"><span className="text-2 mr-3">To</span><span className="[overflow-wrap:anywhere]">WeAmaze Visionary &lt;{email}&gt;</span></p>

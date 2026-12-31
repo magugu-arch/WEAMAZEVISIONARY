@@ -14,7 +14,7 @@ export function CtaBand({ title = 'Have an idea worth making real?', text = 'Tel
     <section aria-labelledby={id} className="surface-dark relative overflow-clip border-t border-rule" data-surface="dark">
       <div className="wv-container">
         <div className="wv-grid">
-          <div className="col-span-4 py-24 md:col-span-8 md:py-32 lg:col-span-6 lg:py-40" data-reveal>
+          <div className="col-span-4 py-24 md:col-span-8 md:py-32 lg:col-span-6 lg:py-40" data-reveal data-parallax-text="group">
             <h2 id={id} className="t-display-2">{title}</h2>
             <p className="t-body-lg text-2 mt-6 max-w-[48ch]">{text}</p>
             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">

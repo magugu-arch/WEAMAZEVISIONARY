@@ -61,7 +61,7 @@ export default function ServicesPage() {
             ))}
           </ul>
           <div className="mt-24 grid gap-10 lg:grid-cols-12">
-            <h2 className="t-h2 lg:col-span-4">Questions</h2>
+            <h2 className="t-h2 lg:col-span-4" data-parallax-text="self">Questions</h2>
             <div className="lg:col-span-8"><Accordion items={faqs.map((f) => ({ id: f.id, title: f.question, content: <p>{f.answer}</p> }))} /></div>
           </div>
         </Container>

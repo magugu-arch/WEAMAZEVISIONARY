@@ -21,11 +21,12 @@ export function ProjectCard({ project, variant = 'standard', headingLevel = 3, p
           imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       </div>
-      <div className={cn('mt-6', featured && 'lg:col-span-5 lg:mt-0 lg:flex lg:flex-col lg:justify-end')}>
+      <div className={cn('mt-6', featured && 'lg:col-span-5 lg:mt-0 lg:flex lg:flex-col lg:justify-end')} data-parallax-text="group" data-parallax-near="">
         <StatusLabel status={project.status} />
-        <H className={cn('mt-5', featured ? 't-display-3' : 't-h3')}>
-          <AppLink to={`/work/${project.slug}`} className="no-underline after:absolute after:inset-0 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[6px]">
-            {project.title}
+        {/* The heading holds the link that covers the whole card, so only the words inside it move. */}
+        <H className={cn('mt-5', featured ? 't-display-3' : 't-h3')} data-still="">
+          <AppLink to={`/work/${project.slug}`} className="no-underline after:absolute after:inset-0 after:-bottom-[var(--wv-text-in)] after:z-[1] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[6px]">
+            <span className="wv-card-title" data-parallax-text="self">{project.title}</span>
           </AppLink>
         </H>
         <p className="text-2 mt-3 max-w-[52ch]">{project.summary}</p>

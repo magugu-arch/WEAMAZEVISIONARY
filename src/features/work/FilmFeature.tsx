@@ -16,7 +16,7 @@ export function FilmFeature({ project }: { project: Project }) {
       <div className="lg:col-span-8">
         <ProjectFilmPlayer film={film} invitation="Watch the film" textVersions="Captions are in the player. The script and a written description of every shot are on the film’s page." />
       </div>
-      <div className="lg:col-span-4">
+      <div className="lg:col-span-4" data-parallax-text="group" data-parallax-near="">
         <StatusLabel status={project.status} />
         <h2 id="film-feature-title" className="t-display-2 mt-6">{project.title}</h2>
         <p className="t-body-lg mt-5 max-w-[44ch]">{release.logline}</p>

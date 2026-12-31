@@ -27,9 +27,9 @@ export function Container({ children, className }: { children: ReactNode; classN
 }
 
 /** Eyebrow / label above headings (CI: Geist Medium caps 11 px, +14%). */
-export function Eyebrow({ children, className, index }: { children: ReactNode; className?: string; index?: string }) {
+export function Eyebrow({ children, className, index, ...rest }: { children: ReactNode; className?: string; index?: string; 'data-parallax-text'?: 'self' }) {
   return (
-    <p className={cn('t-label flex items-center gap-3', className)}>
+    <p className={cn('t-label flex items-center gap-3', className)} {...rest}>
       {index ? <span className="t-meta normal-case tracking-normal text-accent">{index}</span> : null}
       <span>{children}</span>
     </p>
@@ -40,7 +40,7 @@ export function Eyebrow({ children, className, index }: { children: ReactNode; c
 export function SectionHeading({ id, eyebrow, index, title, intro, display = true, className, level = 2 }: { id?: string; eyebrow?: string; index?: string; title: ReactNode; intro?: ReactNode; display?: boolean; className?: string; level?: 1 | 2 }) {
   const H = level === 1 ? 'h1' : 'h2';
   return (
-    <div className={cn('max-w-3xl', className)}>
+    <div className={cn('max-w-3xl', className)} data-parallax-text="group">
       {eyebrow ? <Eyebrow index={index} className="text-2 mb-6">{eyebrow}</Eyebrow> : null}
       <H id={id} className={display ? 't-display-2' : 't-h2'}>{title}</H>
       {intro ? <div className="t-body-lg text-2 mt-6 max-w-[60ch]">{intro}</div> : null}

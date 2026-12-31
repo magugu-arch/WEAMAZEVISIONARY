@@ -17,7 +17,7 @@ import NotFoundPage from '../not-found/NotFoundPage';
 
 function Block({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="wv-grid gap-y-6 border-t border-rule pt-8">
+    <section aria-labelledby={id} className="wv-grid gap-y-6 border-t border-rule pt-8" data-parallax-text="group" data-parallax-near="">
       <h2 id={id} className="t-label text-2 col-span-4 md:col-span-8 lg:col-span-3">{label}</h2>
       <div className="col-span-4 md:col-span-8 lg:col-span-8">{children}</div>
     </section>
@@ -37,11 +37,11 @@ export default function ServiceDetailPage() {
 
   return (
     <>
-      <header className="surface-dark" data-surface="dark">
+      <header className="surface-dark" data-surface="dark" data-parallax-lead="">
         <div className="wv-container pb-16 pt-12 md:pb-20 md:pt-20">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Services', to: '/services' }, { label: service.name, to: `/services/${service.slug}` }]} />
           <div className="wv-grid mt-12 gap-y-10">
-            <div className="col-span-4 md:col-span-8 lg:col-span-7">
+            <div className="col-span-4 md:col-span-8 lg:col-span-7" data-parallax-text="lead">
               <p className="t-label flex items-center gap-3 text-gold">
                 <ServiceIcon slug={service.slug} size={20} />
                 <span><span className="t-meta normal-case tracking-normal">{pad2(service.order)}</span> · Service</span>
@@ -112,8 +112,8 @@ export default function ServiceDetailPage() {
       {work.length ? (
         <Section surface="raised" labelledBy="work-title" spacing="tight">
           <Container>
-            <h2 id="work-title" className="t-h2">Relevant work</h2>
-            <div className="mt-10 grid gap-16 lg:grid-cols-2 lg:gap-6">{work.map((p) => <ProjectCard key={p.slug} project={p} />)}</div>
+            <h2 id="work-title" className="t-h2" data-parallax-text="self">Relevant work</h2>
+            <div className="mt-10 grid gap-16 lg:grid-cols-2 lg:gap-6 lg:[--wv-text-in:12px]">{work.map((p) => <ProjectCard key={p.slug} project={p} />)}</div>
           </Container>
         </Section>
       ) : null}
@@ -121,7 +121,7 @@ export default function ServiceDetailPage() {
       <Section labelledBy="faq-title" spacing="tight">
         <Container>
           <div className="grid gap-10 lg:grid-cols-12">
-            <h2 id="faq-title" className="t-h2 lg:col-span-4">Questions about {service.name}</h2>
+            <h2 id="faq-title" className="t-h2 lg:col-span-4" data-parallax-text="self">Questions about {service.name}</h2>
             <div className="lg:col-span-8"><Accordion items={service.faqs.map((f) => ({ id: f.id, title: f.question, content: <p>{f.answer}</p> }))} /></div>
           </div>
           {related.length ? (

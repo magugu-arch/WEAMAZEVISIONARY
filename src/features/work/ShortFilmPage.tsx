@@ -87,8 +87,8 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
   const related = publishedProjects.filter((p) => p.slug !== project.slug).slice(0, 2);
   return (
     <>
-      <header className="surface-dark" data-surface="dark">
-        <div className="wv-container pb-12 pt-12 md:pt-20">
+      <header className="surface-dark" data-surface="dark" data-parallax-lead="">
+        <div className="wv-container pb-12 pt-12 md:pt-20" data-parallax-text="lead">
           <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Work', to: '/work' }, { label: project.title, to: `/work/${project.slug}` }]} />
           <div className="mt-10 flex flex-wrap items-center gap-4">
             <StatusLabel status={project.status} />
@@ -106,7 +106,7 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
 
       <Section labelledBy="credits-title">
         <Container>
-          <h2 id="credits-title" className="t-display-2">Credits</h2>
+          <h2 id="credits-title" className="t-display-2" data-parallax-text="self">Credits</h2>
           <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-16">
             <Record rows={[
               { label: 'Film', value: project.title },
@@ -121,19 +121,19 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
 
       <Section surface="raised" labelledBy="story-title">
         <Container>
-          <h2 id="story-title" className="t-display-2">The story</h2>
+          <h2 id="story-title" className="t-display-2" data-parallax-text="self">The story</h2>
           <div className="mt-10 gap-16 space-y-5 lg:columns-2 lg:space-y-0">
             {release.synopsis.map((p) => <p key={p} className="t-body-lg break-inside-avoid lg:pb-5">{p}</p>)}
           </div>
           <p className="t-small text-2 mt-6 max-w-[70ch]">{release.synopsisNote}</p>
-          <h2 id="stills-title" className="t-h2 mb-10 mt-20 border-t border-rule pt-10">Stills from the film</h2>
+          <div className="mt-20 border-t border-rule pt-10"><h2 id="stills-title" className="t-h2 mb-10" data-parallax-text="self" data-parallax-near="">Stills from the film</h2></div>
           <Gallery items={project.gallery} label={`${project.title} stills`} aspect="16 / 9" />
         </Container>
       </Section>
 
       <Section surface="light" labelledBy="author-title">
         <Container>
-          <h2 id="author-title" className="t-display-2 max-w-[24ch]">{origin.title}</h2>
+          <h2 id="author-title" className="t-display-2 max-w-[24ch]" data-parallax-text="self">{origin.title}</h2>
           <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-6">
             <div className="space-y-5 lg:col-span-6">
               {origin.text.map((p) => <p key={p}>{p}</p>)}
@@ -153,7 +153,7 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
 
       <Section labelledBy="storyboard-title">
         <Container>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" data-parallax-text="group">
             <h2 id="storyboard-title" className="t-display-2">{storyboard.title}</h2>
             <p className="text-2 max-w-[52ch]">{storyboard.caption}</p>
           </div>
@@ -163,7 +163,7 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
 
       <Section surface="light" labelledBy="script-title">
         <Container>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" data-parallax-text="group">
             <h2 id="script-title" className="t-display-2">Script and shots</h2>
             <p className="t-small text-2 max-w-[60ch]">{film.scriptNote}</p>
           </div>
@@ -179,8 +179,8 @@ export function ShortFilmPage({ project, film, release }: { project: Project; fi
           {related.length ? (
             <div className="mt-24">
               <div className="flex items-end justify-between gap-6">
-                <h2 className="t-h2">More work</h2>
-                <TextLink to="/work">All work</TextLink>
+                <h2 className="t-h2" data-parallax-text="self">More work</h2>
+                <TextLink to="/work" data-parallax-text="self">All work</TextLink>
               </div>
               <div className="mt-10 grid gap-16 lg:grid-cols-2 lg:gap-6">{related.map((p) => <ProjectCard key={p.slug} project={p} />)}</div>
             </div>

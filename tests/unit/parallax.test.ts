@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameProgress, pictureOffset } from '@/lib/parallax';
+import { frameProgress, pictureOffset, textOffset } from '@/lib/parallax';
 
 describe('parallax fallback maths', () => {
   it('cover progress runs from entering at the bottom to leaving at the top, clamped', () => {
@@ -35,6 +35,23 @@ describe('parallax fallback maths', () => {
         if (y < 0) expect(-y).toBeLessThanOrEqual(below + 1e-6);
         if (y > 0) expect(y).toBeLessThanOrEqual(above + 1e-6);
       }
+    }
+  });
+});
+
+describe('text on the screen', () => {
+  const at = (top: number, vh = 900) => textOffset(top, vh, 88, 36, 32);
+  it('rises into place from the lower edge, stands still while it is read, and draws away under the header', () => {
+    expect(at(900)).toBe(36);
+    expect(at(1400)).toBe(36); // waiting below the screen
+    expect(at(720)).toBeCloseTo(9); // half way in, three quarters of the way there
+    for (const top of [540, 420, 290]) expect(at(top)).toBeCloseTo(0, 1);
+    expect(at(88)).toBe(-32);
+    expect(at(-300)).toBe(-32);
+  });
+  it('never lets a line close up on the one above or below it, on any height of screen', () => {
+    for (const vh of [320, 640, 844, 900, 1400, 2400]) {
+      for (let top = vh + 50; top > -200; top -= 3) expect(at(top, vh)).toBeGreaterThanOrEqual(at(top - 3, vh) - 1e-9);
     }
   });
 });

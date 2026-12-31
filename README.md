@@ -36,7 +36,7 @@ That serves the production build at http://localhost:4173.
 npm run test:e2e
 ```
 
-That runs the Playwright journeys, the axe scans, the responsive overflow checks, and the legibility and parallax checks against the build.
+That runs the Playwright journeys, the axe scans, the responsive overflow checks, and the legibility and parallax checks against the build. The moving text and pictures can also be tested in Firefox and WebKit: see `playwright.engines.config.ts`.
 
 ## Scripts
 

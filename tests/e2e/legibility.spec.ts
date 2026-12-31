@@ -182,7 +182,7 @@ const whiteFilm = '[data-parallax-layer="hero"] { background: #fff !important; }
 
 test.describe('hero copy holds 4.5:1 over the worst possible film frame', () => {
   for (const [w, h] of [[1024, 768], [1280, 720], [1366, 640], [1440, 900], [1920, 1080]] as const) {
-    for (const scroll of [0, 160]) {
+    for (const scroll of [0, 160, 400]) { // the copy leaves a little ahead of the page, so it is measured on its way out too
       test(`${w}×${h}, scrolled ${scroll}px`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width: w, height: h } });
         const page = await ctx.newPage();
@@ -191,7 +191,7 @@ test.describe('hero copy holds 4.5:1 over the worst possible film frame', () => 
         await page.evaluate((y) => window.scrollTo(0, y), scroll);
         await page.waitForTimeout(250);
         const res = await worstContrast(page, scroll === 0 ? '[data-hero-copy], header' : '[data-hero-copy]');
-        expect(res.length).toBeGreaterThan(4);
+        if (scroll < 400) expect(res.length).toBeGreaterThan(4); // on a low screen all of it has gone by 400
         test.info().annotations.push({ type: 'contrast', description: JSON.stringify(res) });
         const weak = res.filter((r) => r.ratio < 4.5);
         expect(weak, JSON.stringify(res)).toEqual([]);

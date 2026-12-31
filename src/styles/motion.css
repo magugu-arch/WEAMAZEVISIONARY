@@ -24,7 +24,8 @@
 }
 
 /* ── Parallax (V10 §12) ─────────────────────────────────────────────────────────
-   Depth for pictures and the CI motifs, never for text. A frame
+   Depth: pictures and the CI motifs lie behind the page and move a little slower than it;
+   text lies in front and moves a little faster (its own rules are further down). A frame
    ([data-parallax-frame]) is the timeline subject and stays fixed in layout; its layer
    moves inside it, so nothing can slide over adjacent text and there is no layout shift.
    Only `translate` moves, on CSS scroll timelines the compositor drives.
@@ -71,4 +72,79 @@
     /* A rail's wrapper ends below its captions, so its pictures come to rest a little sooner. */
     [data-parallax-frame="rail"] [data-parallax-layer="media"] { animation-range: entry 0% entry 65%, exit; }
   }
+}
+
+/* ── Text ──
+   Titles, labels, introductions and short copy rise into place as they come onto the screen,
+   stand exactly where the layout puts them while they are read, and draw away as they reach
+   the header. What moves is each line's own box; the layout never changes.
+
+   One curve serves all of it: how far a piece of text stands from its place depends only on
+   where the top of it is on the screen: +in at the lower edge, 0 through the middle, −out at
+   the header, never decreasing in between. So of two pieces, the lower one is never moved
+   further up than the one above it: lines can spread apart but never close up or cross, and
+   pieces whose tops are level stay level. Next to things that do not move, a shift is always
+   smaller than the space there, off the screen too: leave 40px or more below moving text or
+   set a smaller --wv-text-in, and use [data-parallax-near] for text close under a picture, a
+   film or a rule. tests/e2e/parallax.spec.ts works out every such space on every page.
+
+   data-parallax-text="group"  each child moves on its own ([data-still] children do not)
+   data-parallax-text="self"   the element moves as one
+   data-parallax-text="lead"   the title block that opens a page: at rest at the top of the
+                               page, then a little faster than it, the upper lines most. Its
+                               header carries [data-parallax-lead]
+   data-parallax-text="first"  the same block close under a film: it does not arrive
+   data-parallax-text="hero"   "first" below lg, where the film is above it; "lead" from lg
+
+   The title of a card is a link that covers the whole card. Its words ride inside the link
+   (.wv-card-title), and carry its underline and focus ring, which would otherwise stay behind;
+   the link reaches --wv-text-in below the card, for the lines still on their way up.
+
+   Forms, messages, scripts, captions, legal and article text keep still, and so do lists of
+   rows, unless one belongs to a moving block: then it travels with it, in one piece. A
+   moving element is a containing block: never put one around a stretched link's ::after. */
+:root { --wv-text-in: 28px; --wv-text-out: 20px; --wv-text-near: 14px; --wv-text-lead: 14svh; }
+@media (min-width: 48rem) { :root { --wv-text-in: 36px; --wv-text-out: 28px; } }
+@media (min-width: 64rem) { :root { --wv-text-out: 32px; } }
+[data-parallax-near] { --wv-text-out: var(--wv-text-near); }
+:is([data-parallax-text="first"], [data-parallax-text="hero"]) { --wv-text-in: 0px; --wv-text-out: var(--wv-text-near); }
+[data-parallax-lead] { view-timeline: --wv-lead block; view-timeline-inset: 0px; }
+:is([data-parallax-text="lead"], [data-parallax-text="hero"]) > * { --wv-share: 0.52; }
+:is([data-parallax-text="lead"], [data-parallax-text="hero"]) > :nth-child(1) { --wv-share: 1; }
+:is([data-parallax-text="lead"], [data-parallax-text="hero"]) > :nth-child(2) { --wv-share: 0.88; }
+:is([data-parallax-text="lead"], [data-parallax-text="hero"]) > :nth-child(3) { --wv-share: 0.76; }
+:is([data-parallax-text="lead"], [data-parallax-text="hero"]) > :nth-child(4) { --wv-share: 0.64; }
+
+.wv-card-title { display: inline-block; }
+.group:hover .wv-card-title { text-decoration: inherit; }
+a:focus-visible:has(> .wv-card-title) { outline: none; }
+a:focus-visible > .wv-card-title { outline: var(--wv-focus); outline-offset: 3px; }
+@media (forced-colors: active) { a:focus-visible > .wv-card-title { outline-color: Highlight; } }
+
+@keyframes wv-text-arrive { from { translate: 0 var(--wv-text-in); } to { translate: 0 0; } }
+@keyframes wv-text-leave { from { translate: 0 0; } to { translate: 0 calc(-1 * var(--wv-text-out)); } }
+@keyframes wv-text-lead { from { translate: 0 0; } to { translate: 0 calc(-1 * var(--wv-text-lead) * var(--wv-share)); } }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-parallax-text="self"],
+    :is([data-parallax-text="group"], [data-parallax-text="first"], [data-parallax-text="hero"]) > :not([data-still]) {
+      animation: wv-text-arrive auto cubic-bezier(0.333, 0.667, 0.667, 1) backwards, wv-text-leave auto cubic-bezier(0.333, 0, 0.667, 0.333) forwards;
+      animation-timeline: view(block var(--wv-header-h) 0px), view(block var(--wv-header-h) 0px);
+      animation-range: cover 0% cover 40svh, exit-crossing -22svh exit-crossing 0%;
+      --wv-own: 1; /* Unused. WebKit 26.6 draws moving text that has a variable of its own a good deal faster (measured: /work on a phone, 48 to 56 frames a second). */
+    }
+    [data-parallax-text="lead"] > :not([data-still]) { animation: wv-text-lead auto linear both; animation-timeline: --wv-lead; animation-range: exit-crossing 0% exit-crossing 100svh; }
+    @media (min-width: 64rem) {
+      [data-parallax-text="hero"] > :not([data-still]) { animation: wv-text-lead auto linear both; animation-timeline: --wv-lead; animation-range: exit-crossing 0% exit-crossing 100svh; }
+    }
+    /* Text that travels into place does not also need the reveal's lift: it only fades in. */
+    [data-reveal="pending"]:is([data-parallax-text], :has([data-parallax-text])) { transform: none; }
+  }
+}
+
+/* On paper, and as soon as less motion is asked for, whatever the script version (parallax.ts)
+   has put in place gives way too. */
+@media print, (prefers-reduced-motion: reduce) {
+  [data-parallax-layer], [data-parallax-text], [data-parallax-text] > * { translate: none !important; }
 }

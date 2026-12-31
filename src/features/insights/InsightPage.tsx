@@ -21,8 +21,8 @@ export default function InsightPage() {
   return (
     <>
       <article>
-        <header className="surface-dark" data-surface="dark">
-          <div className="wv-container pb-12 pt-12 md:pt-20">
+        <header className="surface-dark" data-surface="dark" data-parallax-lead="">
+          <div className="wv-container pb-12 pt-12 md:pt-20" data-parallax-text="lead">
             <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Insights', to: '/insights' }, { label: article.title, to: `/insights/${article.slug}` }]} />
             <p className="t-label mt-10 text-gold">{article.category}</p>
             <h1 className="t-display-2 mt-6 max-w-[24ch]">{article.title}</h1>
@@ -70,10 +70,10 @@ export default function InsightPage() {
       {more.length ? (
         <Section surface="raised" labelledBy="more-title" spacing="tight">
           <Container>
-            <h2 id="more-title" className="t-h2">More insights</h2>
-            <ul role="list" className="mt-10 grid gap-6 md:grid-cols-2">
+            <h2 id="more-title" className="t-h2" data-parallax-text="self">More insights</h2>
+            <ul role="list" className="mt-10 grid gap-6 [--wv-text-in:12px] md:grid-cols-2">
               {more.map((a) => (
-                <li key={a.slug} className="border-t border-rule pt-6">
+                <li key={a.slug} className="border-t border-rule pt-6" data-parallax-text="group" data-parallax-near="">
                   <p className="t-label text-2">{a.category}</p>
                   <AppLink to={`/insights/${a.slug}`} className="t-h3 mt-3 block hover:underline hover:underline-offset-4">{a.title}</AppLink>
                 </li>
