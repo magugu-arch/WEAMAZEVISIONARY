@@ -89,3 +89,54 @@ test('the form pages run without a single security-policy violation, on phones a
     await ctx.close();
   }
 });
+
+test('a picture whose request fails is asked for again, and says so only when it stays away', async ({ page }) => {
+  const asked: Record<string, number> = {};
+  let away = '';
+  await page.route('**/images/**', (r) => {
+    const { pathname } = new URL(r.request().url());
+    asked[pathname] = (asked[pathname] ?? 0) + 1;
+    return away && pathname.includes(away) ? r.fulfill({ status: 503, body: '' }) : asked[pathname] === 1 ? r.fulfill({ status: 503, body: '' }) : r.continue();
+  });
+  const broken = () => page.evaluate(() => [...document.images].filter((i) => i.currentSrc && i.complete && !i.naturalWidth).map((i) => i.currentSrc));
+  const board = page.locator('main img[src*="digitfms-storyboard"]').first();
+  // Refused once, some of them before the page's script runs: everything comes on the second request.
+  await page.goto('/work/digitfms-nothing-moves-unseen');
+  const reach = () => board.evaluate((i) => i.scrollIntoView({ block: 'center', behavior: 'instant' })); // a second try is a new element, which scrollIntoViewIfNeeded loses
+  await reach();
+  await expect.poll(() => board.evaluate((i) => (i as HTMLImageElement).naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect.poll(broken, { timeout: 10_000 }).toEqual([]);
+  expect(Math.max(...Object.values(asked))).toBeGreaterThan(1);
+  // Refused every time: its place says so, and it returns with the connection.
+  away = 'digitfms-storyboard';
+  await page.reload();
+  const gone = page.getByText('Image unavailable');
+  await reach();
+  await expect(gone).toBeVisible({ timeout: 12_000 });
+  away = '';
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(gone).toHaveCount(0);
+  await expect.poll(() => board.evaluate((i) => (i as HTMLImageElement).naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
+});
+
+test('the opening picture and a film cover come on a second request too', async ({ page }) => {
+  const asked: Record<string, number> = {};
+  await page.route(/\/(images|video)\/.*\.(avif|webp|jpg)$/, (r) => {
+    const { pathname } = new URL(r.request().url());
+    asked[pathname] = (asked[pathname] ?? 0) + 1;
+    return asked[pathname] === 1 ? r.fulfill({ status: 503, body: '' }) : r.continue();
+  });
+  // With reduced motion no film ever covers the opening picture.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const opening = page.locator('main picture img').first();
+  await expect.poll(() => opening.evaluate((i) => (i as HTMLImageElement).naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
+  await page.goto('/work/digitfms-nothing-moves-unseen');
+  const film = page.locator('main video').first();
+  const cover = await film.getAttribute('poster');
+  // The still is laid behind the film once it is there, and taken away when the film has something to show.
+  await expect.poll(() => film.evaluate((v) => v.style.backgroundImage), { timeout: 10_000 }).toContain(cover!);
+  expect(asked[cover!]).toBeGreaterThan(1);
+  await page.getByRole('button', { name: /^Play film/ }).click();
+  await expect.poll(() => film.evaluate((v) => v.style.backgroundImage), { timeout: 10_000 }).toBe('');
+});

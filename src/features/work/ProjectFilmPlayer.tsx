@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { Play } from 'lucide-react';
 import { images } from '@/content/media.generated';
 import type { ProjectFilm } from '@/content/types';
+import { RETRY_AFTER } from '@/components/media/usePictureRetry';
 import { buttonClass } from '@/components/ui/Button';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
@@ -17,6 +19,43 @@ function posterUrl(film: ProjectFilm) {
 }
 
 /**
+ * A film says nothing when its cover fails to arrive, so the cover is also asked for here, and again when that
+ * fails. Once there it is given to the film anew, and laid behind it: Safari takes the cover away on play, before
+ * there is anything of the film to show.
+ */
+function useCover(film: RefObject<HTMLVideoElement | null>, url: string) {
+  useEffect(() => {
+    const v = film.current;
+    if (!v) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let tries = 0;
+    const img = new Image();
+    const ask = () => { img.removeAttribute('src'); img.src = url; };
+    const uncover = () => { v.style.background = ''; };
+    img.onload = () => {
+      if (v.readyState >= 2) return; // the film itself is showing
+      v.style.background = `url("${url}") center/contain no-repeat`;
+      v.removeAttribute('poster');
+      v.setAttribute('poster', url);
+    };
+    img.onerror = () => {
+      const wait = RETRY_AFTER[tries++];
+      if (wait !== undefined) timer = setTimeout(ask, wait);
+    };
+    const again = () => { if (!img.naturalWidth) { clearTimeout(timer); tries = 0; ask(); } };
+    ask();
+    v.addEventListener('loadeddata', uncover);
+    window.addEventListener('online', again);
+    return () => {
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      v.removeEventListener('loadeddata', uncover);
+      window.removeEventListener('online', again);
+    };
+  }, [film, url]);
+}
+
+/**
  * A case-study film, inline, with sound on play (the visitor starts it; it never autoplays).
  * Native controls are present from the first paint, so it works before and without script;
  * a large Play control sits centred over the poster until the film first starts, clear of
@@ -27,7 +66,9 @@ function posterUrl(film: ProjectFilm) {
  * With an `invitation` (the short film, on the Work page and its own) the picture stays clear: once script runs, the
  * native bar waits until the film starts, the whole picture starts it, and one Gold control
  * sits in the lower left, off the character's face at every size. Before script, and without
- * it, only the native bar is there, so nothing covers a control that works.
+ * it, only the native bar is there, so nothing covers a control that works. Safari gets the
+ * same for every film: its native controls include a round start button of their own, in the
+ * middle of the picture, which would lie behind Play film.
  */
 type Props = {
   film: ProjectFilm;
@@ -41,13 +82,17 @@ export function ProjectFilmPlayer({ film, invitation, textVersions = 'Captions a
   const ref = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   const [scripted, setScripted] = useState(false);
+  const [safari, setSafari] = useState(false);
+  const holdsBar = Boolean(invitation) || safari;
   useEffect(() => {
     const v = ref.current;
     /* eslint-disable react-hooks/set-state-in-effect -- browser-only state, read once after hydration */
     if (v && (!v.paused || v.currentTime > 0)) setStarted(true); // started from the native bar before script ran
     setScripted(true);
+    setSafari(navigator.vendor.startsWith('Apple')); // every browser on an iPhone, and Safari on a Mac
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
+  useCover(ref, posterUrl(film));
   // The button leaves when the film starts, so the player takes its place in the keyboard order.
   const fromButton = useRef(false);
   useEffect(() => {
@@ -65,10 +110,10 @@ export function ProjectFilmPlayer({ film, invitation, textVersions = 'Captions a
       <div className="relative aspect-video w-full max-w-full bg-black">
         <video
           ref={ref}
-          className={cn('absolute inset-0 h-full w-full', invitation && !started && 'cursor-pointer')}
-          controls={!invitation || !scripted || started}
+          className={cn('absolute inset-0 h-full w-full', holdsBar && !started && 'cursor-pointer')}
+          controls={!holdsBar || !scripted || started}
           tabIndex={started ? 0 : undefined}
-          onClick={invitation && !started ? play : undefined}
+          onClick={holdsBar && !started ? play : undefined}
           playsInline
           preload="none"
           poster={posterUrl(film)}

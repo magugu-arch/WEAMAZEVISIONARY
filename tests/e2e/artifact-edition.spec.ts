@@ -14,16 +14,28 @@ const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.w
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'";
 const EMAIL = 'weamazevisionary@gmail.com';
 
-async function open(page: Page): Promise<{ frame: Frame; problems: string[] }> {
+/** What becomes of a request for a picture: how often it has been asked for, and whether to answer. */
+type Trouble = (picture: string, time: number, query: string) => 'refuse' | 'ignore' | Promise<void> | undefined;
+
+async function open(page: Page, trouble?: Trouble, clock = false): Promise<{ frame: Frame; problems: string[] }> {
   const problems: string[] = [];
+  const asked: Record<string, number> = {};
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ contentType: 'text/css', body: '' }));
-  await page.route(`${HOST}/**`, (r) => {
+  if (clock) await page.clock.install(); // waiting is then a matter of page.clock
+  await page.route(`${HOST}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname;
     if (path === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>host</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe title="page" allow="clipboard-write" sandbox="allow-scripts allow-forms allow-popups" src="/page/index.html"></iframe>' });
     const file = join(DIR, path.replace(/^\/page\//, ''));
     if (!path.startsWith('/page/') || !existsSync(file)) { problems.push(`missing ${path}`); return r.fulfill({ status: 404 }); }
+    if (trouble && extname(file) === '.webp') {
+      asked[path] = (asked[path] ?? 0) + 1;
+      const what = trouble(path, asked[path], new URL(r.request().url()).search);
+      if (what === 'refuse') return r.fulfill({ status: 503, body: '' });
+      if (what === 'ignore') return;
+      await what;
+    }
     const body = readFileSync(file);
     const contentType = TYPES[extname(file)] ?? 'application/octet-stream';
     const range = /^bytes=(\d+)-(\d*)$/.exec(r.request().headers()['range'] ?? ''); // films are fetched in parts, so they can be moved through
@@ -52,6 +64,83 @@ test('it is one complete page that only asks for its own files and Google Fonts'
   for (const [tag] of leaving) expect(tag).toMatch(/target="_blank".*rel="[^"]*noopener/);
   expect(html).not.toMatch(/data:(?!image\/(?:jpeg|png|gif|webp))[a-z]+\//);
   for (const [, file] of html.matchAll(/(?:src|poster)="(media\/[^"]+)"/g)) expect(statSync(join(DIR, file!)).size, file).toBeLessThan(32 * 1024 * 1024);
+});
+
+/** How many of the pictures within a number of screens below the visitor are there. */
+const missing = (frame: Frame, screens: number) => frame.evaluate((n) => [...document.images].filter((i) => {
+  const r = i.getBoundingClientRect();
+  return r.width > 0 && r.bottom > 0 && r.top < innerHeight * (n + 1) && !(i.complete && i.naturalWidth);
+}).map((i) => i.getAttribute('src')), screens);
+const goTo = (frame: Frame, picture: string) => frame.evaluate((q) => document.querySelector(`img[src*="${q}"]`)!.parentElement!.scrollIntoView({ block: 'center', behavior: 'instant' }), picture);
+
+test('no picture is an empty box: each shows a preview, and is asked for before the visitor reaches it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const { frame, problems } = await open(page);
+  // Its own small preview lies behind every picture, placed the same way.
+  const previews = await frame.evaluate(() => [...document.images].map((i) => {
+    const s = getComputedStyle(i);
+    return [s.backgroundImage.startsWith('url("data:image/webp;base64,'), s.backgroundSize, s.backgroundPosition === s.objectPosition].join(' ');
+  }));
+  expect(previews.length).toBeGreaterThan(50);
+  expect([...new Set(previews)]).toEqual(['true cover true']);
+  // So does each film, behind its cover, until there is something of the film to show. Only the first cover is asked for at once.
+  const films = readFileSync(join(DIR, 'index.html'), 'utf8').match(/<video\b[^>]*>/g)!;
+  expect(films).toHaveLength(7);
+  for (const film of films) expect(film).toMatch(/ data-poster="media\/[^"]+\.webp" style="background:url\(data:image\/webp;base64,[^)]+\) center\/cover no-repeat"/);
+  expect(films.filter((film) => / poster="/.test(film))).toHaveLength(1);
+  // Films ask for nothing on their own: seven of them left a phone connection no room for the pictures.
+  expect(await frame.locator('video').evaluateAll((all) => [...new Set(all.map((v) => v.getAttribute('preload')))])).toEqual(['none']);
+  // Three screens ahead of the visitor, wherever they stop, everything is there without scrolling on.
+  for (const picture of ['digitfms-frame-eye', 'mrb-storyboard', 'bugs-storyboard-2']) {
+    await goTo(frame, picture);
+    await expect.poll(() => missing(frame, 3), { timeout: 10_000 }).toEqual([]);
+  }
+  // A film the visitor stops at learns its length.
+  await frame.locator('video[src*="mrb-"]').evaluate((v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(frame.locator('video[src*="mrb-"]')).toHaveAttribute('preload', 'metadata', { timeout: 10_000 });
+  await expect(frame.locator('video[src*="herown-"]')).toHaveAttribute('preload', 'none');
+  expect(problems).toEqual([]);
+});
+
+test('a picture or a film cover that fails is asked for again', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const { frame } = await open(page, (_, time) => (time > 1 ? undefined : 'refuse')); // each is refused once
+  await goTo(frame, 'digitfms-frame-eye');
+  await expect.poll(() => missing(frame, 0), { timeout: 10_000 }).toEqual([]);
+  const film = frame.locator('video[src*="digitfms-"]');
+  await film.evaluate((v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(film).toHaveAttribute('poster', /digitfms-frame-truck-at-dawn/, { timeout: 10_000 });
+});
+
+test('a picture that gets no answer is asked for again, and the first request may still win', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  let answer = () => {};
+  const late = new Promise<void>((done) => { answer = done; });
+  const board: string[] = [];
+  const other: string[] = [];
+  const { frame } = await open(page, (path, time, query) => {
+    if (path.includes('mrb-storyboard')) { other.push(query); return time > 1 ? undefined : 'ignore'; }
+    if (!path.includes('digitfms-storyboard')) return undefined;
+    board.push(query);
+    return time > 1 ? 'ignore' : late; // a very slow line: the first answer comes last
+  }, true);
+  await goTo(frame, 'digitfms-storyboard');
+  await expect.poll(() => board).toEqual(['']);
+  await page.clock.runFor(15_000);
+  expect(board).toEqual(['']); // left in peace for a good while
+  await page.clock.runFor(9_000);
+  await expect.poll(() => board).toEqual(['', '?again=1']);
+  answer();
+  await expect.poll(() => missing(frame, 0), { timeout: 10_000 }).toEqual([]);
+  expect(await frame.locator('img[src*="digitfms-storyboard"]').getAttribute('src')).not.toContain('again');
+  // Here the second request is the one that is answered, as soon as the connection is back.
+  await goTo(frame, 'mrb-storyboard');
+  await expect.poll(() => other).toEqual(['']);
+  await page.clock.runFor(8_500);
+  expect(await missing(frame, 0)).toHaveLength(1);
+  await frame.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => missing(frame, 0), { timeout: 10_000 }).toEqual([]);
+  expect(other).toEqual(['', '?again=1']);
 });
 
 test('every film carries the same captions as the site', async ({ page }) => {

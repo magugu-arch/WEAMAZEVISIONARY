@@ -7,7 +7,8 @@ import AxeBuilder from '@axe-core/playwright';
  */
 test('nothing heavy or audible loads until the visitor asks; then the film plays with sound', async ({ page }) => {
   const fullFilmRequests: string[] = [];
-  page.on('request', (r) => { if (/studio-film-720p/.test(r.url())) fullFilmRequests.push(r.url()); });
+  // Safari's engine announces a film it does not go on to ask for: only what was answered counts.
+  page.on('response', (r) => { if (r.status() && /studio-film-720p/.test(r.url())) fullFilmRequests.push(r.url()); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'load' });
   await page.waitForTimeout(1500);

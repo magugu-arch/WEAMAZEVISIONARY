@@ -139,7 +139,7 @@ const saInfo = writeStandalone({ clientDir: client, cssFile, html: sa.html, head
 if (saInfo.external.length) throw new Error(`Offline edition references external resources: ${saInfo.external.join(', ')}`);
 console.log(`Offline edition: downloads/weamaze-visionary.html · ${(saInfo.bytes / 1024 / 1024).toFixed(2)} MB · 0 external requests`);
 // The same edition for Claude Artifacts (dist/artifact, not deployed): media as files beside a light page.
-const art = writeArtifact({
+const art = await writeArtifact({
   clientDir: client, cssFile, html: sa.html, outDir: join(root, 'dist/artifact'),
   swap: {
     '/video/studio-film-360p.mp4': '/video/studio-film-540p.mp4',

@@ -382,7 +382,7 @@ The production setup was built from a clean copy of the project and run with `do
 - **Environment and secrets:** settings are validated at start-up. No secrets are in the built site or the repository. `npm audit` reports 0 vulnerabilities.
 - **Test suites:** all 96 unit tests and all 100 browser tests pass, as do the type check and lint.
 
-**Not tested here:** Hostinger's own servers (the VPS and DNS do not exist yet), real Let's Encrypt certificates, Cloudflare, and real email delivery (no Resend key yet). Safari and Firefox have not been tested either: only Chromium is available in the build environment, so check the live site once in each.
+**Not tested here:** Hostinger's own servers (the VPS and DNS do not exist yet), real Let's Encrypt certificates, Cloudflare, and real email delivery (no Resend key yet). These server checks ran in Chromium only. The site itself has since been tested in Firefox and in WebKit, the engine of Safari, too (section 13, 31 December 2026), but not on a real iPhone or Mac, so check the live site once on each.
 
 ## 13. Hostinger web hosting (Premium or Business): upload with the PHP form handler
 
@@ -502,6 +502,16 @@ The package was not run against the live site: that follows the owner's upload. 
 - **Sitemap dates** now move only when a page's words, links or pictures change. The date on 13 pages is that of this correction.
 
 Apart from the corrected sentences, nothing has moved: 5,031 pieces of text and 1,542 elements stand where they stood on three screen sizes. On Apache with PHP 8.3: 1,139 links, images, films and captions answered; 496 links clicked and 306 buttons and choices pressed at desktop and phone size without a fault; no differences between the two form servers in 70 cases; 30 of 30 browser tests on the package, with 216 browser tests, 6 tests of the one-page Artifact edition and 161 unit tests on the project. The moving text, the forms, the image viewer and the one-page edition were also tested in Firefox and in WebKit, the engine of Safari; printing only in Chromium. No iPhone or Mac was at hand.
+
+**31 December 2026, the package with pictures that arrive on a phone (this replaces the one above):** on an iPhone, the one-page Artifact edition showed an empty box where the DigitFMS storyboard belongs. Its pictures were asked for only once they were on the screen, while seven films were already using the line.
+
+- **One-page Artifact edition:** pictures and film covers are asked for ahead of the visitor, nearest first, and again when one fails or gets no answer. One that is on its way is never given up. Until it arrives, a soft preview stands in its place. The films ask for nothing until a visitor stops at them or plays them, except the opening film.
+- **Website:** a picture, the opening picture and a film cover that fail are asked for again; before, one dropped request left an empty place until the page was reloaded. "Image unavailable" now appears only after three tries, and the picture still returns when the connection does.
+- **Offline file:** its pictures no longer wait for the visitor, as they are already in the file.
+- **In Safari:** its own round start button no longer lies behind "Play film", a film's cover stays until the film has something to show, and a new page's heading no longer gets a gold frame after a tap.
+- **On phones:** the symbol in the messages after sending a form has its full size, "Clear filters" on the Work page stays on one line, and a quick swipe in the image viewer counts on a slow phone too.
+
+At 15 KB/s, a very weak signal, the DigitFMS storyboard now appears in the Artifact edition after about 8 seconds; the browsers' own way took 19. No words or links changed. Tested in Chromium, Firefox and WebKit, the engine of Safari, but not on a real iPhone.
 
 **Servers:** the package is for Hostinger web hosting (LiteSpeed) and for Apache. It is not for OpenLiteSpeed, which some VPS control panels install: that server applies its own folder redirects unpredictably, so a page address asked for with a trailing slash can start redirecting in a circle. On a VPS, use the Docker setup in section 8.
 

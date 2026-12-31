@@ -99,7 +99,10 @@ export function rubberband(overshoot: number, dimension: number, constant = 0.55
   return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
 }
 
-/** Tracks recent pointer samples to estimate release velocity (px/s). */
+/**
+ * Tracks recent pointer samples to estimate release velocity (px/s). Give it each event's own timeStamp:
+ * a busy phone handles moves late and in bursts, and by the clock a real flick then has no speed.
+ */
 export class VelocityTracker {
   private samples: { t: number; x: number; y: number }[] = [];
   add(x: number, y: number, t = performance.now()) {

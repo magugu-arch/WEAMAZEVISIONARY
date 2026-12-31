@@ -132,7 +132,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     xSpring.current!.stop();
     ySpring.current!.stop();
     const tracker = new VelocityTracker();
-    tracker.add(e.clientX, e.clientY);
+    tracker.add(e.clientX, e.clientY, e.timeStamp);
     gesture.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, baseX: xSpring.current!.value, axis: null, tracker };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -141,7 +141,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     if (!g || g.id !== e.pointerId) return;
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
-    g.tracker.add(e.clientX, e.clientY);
+    g.tracker.add(e.clientX, e.clientY, e.timeStamp);
     if (!g.axis) {
       if (Math.hypot(dx, dy) < 10) return; // hysteresis before committing to a direction
       g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
@@ -160,7 +160,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     const g = gesture.current;
     if (!g || g.id !== e.pointerId) return;
     gesture.current = null;
-    const v = g.tracker.velocity();
+    const v = g.tracker.velocity(e.timeStamp);
     if (g.axis === 'x') {
       // Project where the flick is going, then snap to the nearest image from there (±1 per gesture).
       const projected = xSpring.current!.value + project(v.x);

@@ -203,6 +203,7 @@ test('a tap while an image is still sliding never leaves it between two places',
 test('the picture in the viewer can be swiped with a mouse too: sideways to the next, down to close', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'load' });
+  // Past halfway, so it counts by distance: on a busy machine these moves are too slow to be a flick.
   const drag = async (dx: number, dy: number) => {
     const box = (await page.getByTestId('gallery-viewport').boundingBox())!;
     const [x, y] = [box.x + box.width * 0.6, box.y + box.height * 0.4];
@@ -213,12 +214,12 @@ test('the picture in the viewer can be swiped with a mouse too: sideways to the 
   };
   const viewer = page.getByRole('dialog');
   await page.getByRole('button', { name: /^Open image 1 of ([2-9]|\d\d)/ }).first().click();
-  await drag(-30, 0);
+  await drag(-90, 0);
   await expect(viewer.getByText(/^Image 2 of/)).toBeVisible();
   await page.waitForTimeout(600);
-  await drag(0, 30);
+  await drag(0, 40);
   await expect(viewer).toBeHidden();
   await page.getByRole('button', { name: /^Open image 1 of 1/ }).first().click();
-  await drag(0, 30);
+  await drag(0, 40);
   await expect(viewer).toBeHidden();
 });

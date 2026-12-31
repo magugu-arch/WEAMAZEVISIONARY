@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import { studioFilm } from '@/content/film';
 import { Icon } from '@/lib/icon';
 import { cn } from '@/lib/cn';
+import { usePictureRetry } from './usePictureRetry';
 import { WatchFilm } from './WatchFilm';
 
 /** Derived web encodes of the studio film (scripts/build-media.mjs): its opening sequence as a muted loop. */
@@ -32,6 +33,7 @@ function writePref(paused: boolean) {
  *  - Never autoplays for reduced-motion or save-data users; a still is shown.
  *  - Visible pause/play control; preference remembered on this device.
  *  - Pauses while offscreen; falls back to the poster on any media error.
+ *  - A poster that fails is asked for again: with no film running it is all the visitor has.
  *  - "Watch the film" opens the full film with sound; the loop pauses meanwhile.
  */
 export function HeroFilm({ className }: { className?: string }) {
@@ -40,6 +42,7 @@ export function HeroFilm({ className }: { className?: string }) {
   const [canPlay, setCanPlay] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const wantsPlay = useRef(true);
+  const { attempt, picture } = usePictureRetry();
 
   const attach = useCallback(async (autoplay: boolean) => {
     const v = videoRef.current;
@@ -142,10 +145,11 @@ export function HeroFilm({ className }: { className?: string }) {
       {/* The film drifts on its own layer (motion.css, hero parallax); the control stays put. */}
       <div data-parallax-layer="hero">
       {/* Static layer: reduced-motion visitors get the meaningful 5 s still; others the first frame for a seamless start. */}
-      <picture>
+      <picture key={attempt}>
         {pictureSources(HERO_MEDIA.still, REDUCED)}
         {pictureSources(HERO_MEDIA.poster)}
         <img
+          {...picture}
           src={`${HERO_MEDIA.poster.desktop}.jpg`}
           alt=""
           width={1280}

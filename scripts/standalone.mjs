@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync, mkdirSync, statSync, rmSync, copyFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const MIME = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.avif': 'image/avif', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
 const dataUri = (file) => `data:${MIME[extname(file)] ?? 'application/octet-stream'};base64,${readFileSync(file).toString('base64')}`;
@@ -139,7 +140,8 @@ export function offlineCsp() {
 
 export function writeStandalone({ clientDir, cssFile, html, head, outFile }) {
   const css = inlineCss(readFileSync(join(clientDir, cssFile), 'utf8'), clientDir) + EXTRA_CSS;
-  const body = html.replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => `${attr}="${dataUri(join(clientDir, path))}"`);
+  // Its pictures are in the file already, so there is nothing to put off: a "lazy" one only comes up late in Safari's engine.
+  const body = html.replaceAll(' loading="lazy"', '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => `${attr}="${dataUri(join(clientDir, path))}"`);
   const favicon = `data:image/svg+xml,${encodeURIComponent(readFileSync(join(clientDir, 'brand/favicon.svg'), 'utf8').trim())}`;
   const doc = `<!doctype html>
 <html lang="en-GB" dir="ltr">
@@ -182,6 +184,125 @@ const ARTIFACT_FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garam
 
 /** Two to four plain sentences that tell Claude's search what the page is. Every viewer can read it. */
 const ARTIFACT_SUMMARY = 'The WeAmaze Visionary studio website on one page: services, selected work with films, storyboards, a client website and credits, the way of working, insights and a contact form. Visitors watch six project films, including the six-minute animated satire If Bugs were Men, open each service and article, and write to the studio. It is dark and editorial, with gold line work and large serif headings. Also known as the studio portfolio, showreel or company profile.';
+
+/**
+ * Pictures and films of the Artifact edition arrive over the visitor's connection. Safari's
+ * engine asks for a "lazy" picture only once it is on the screen, and seven films asking for
+ * their first part at once leave a phone connection little room, so storyboards came up as
+ * empty boxes. Pictures and the films' covers are asked for ahead of the visitor instead,
+ * nearest first and two at a time, and again when one fails or gets no answer; one that is
+ * on its way is never given up, however slow the line. A film is asked about its length only
+ * once the visitor has stopped at it. Without this script the browser's own lazy loading of
+ * the pictures still applies.
+ */
+const ARTIFACT_MEDIA_SCRIPT = `(function(){
+  var d=document,w=window,c=navigator.connection,ahead=c&&c.saveData?1:4,due=0,rest=0;
+  var all=function(q){return Array.prototype.slice.call(d.querySelectorAll(q));};
+  var drop=function(list,x){var k=list.indexOf(x);if(k>-1)list.splice(k,1);};
+  // left: still to be asked for (not before "after"). open: asked for, no outcome yet. done: there.
+  // fails, quiet: times it failed, times it got no answer. copies: requests made beside the page.
+  var open=[],done=[],left=all('img[loading="lazy"],video[data-poster]').map(function(el){
+    var cover=el.getAttribute('data-poster');
+    return {el:el,film:!!cover,src:cover||el.getAttribute('src'),copies:[],fails:0,quiet:0,marks:0,after:0,since:0,mark:false};
+  });
+  var films=all('video[preload="none"]');
+  // How far an element is from the screen, in screens: below counts first, then to the side (the galleries), then above.
+  // Hidden ones are left to the browser.
+  var far=function(el){
+    var r=el.getBoundingClientRect(),h=w.innerHeight,x=w.innerWidth;
+    return r.width?Math.max(r.top-h,-3*r.bottom,0)/h+Math.max(r.left-x,-r.right,0)/x/2:Infinity;
+  };
+  // Its size is known before its end has arrived: it is on its way.
+  var coming=function(p){return p.copies.concat(p.film?[]:p.el).some(function(i){return i.naturalWidth&&!i.complete;});};
+  // Who has the line now, [on the screen, elsewhere]. One without an answer keeps it for a while only.
+  var busy=function(){
+    var now=Date.now(),n=[0,0];
+    open.forEach(function(p){var f=far(p.el);if(now-p.since<(coming(p)?60000:f?8000:20000))n[f?1:0]++;});
+    return n;
+  };
+  var end=function(p){
+    drop(left,p);drop(open,p);if(done.indexOf(p)<0)done.push(p);
+    p.copies=p.copies.filter(function(i){i.onload=i.onerror=null;if(!i.complete)i.removeAttribute('src');return i.complete;});
+    next();
+  };
+  var lost=function(p){
+    var wait=[1,3,10,30][Math.min(p.fails++,3)]*1000;
+    drop(open,p);drop(done,p);if(left.indexOf(p)<0)left.push(p);
+    p.mark=false;p.after=Date.now()+wait;setTimeout(next,wait+20);next();
+  };
+  // A film's cover, also behind the film: Safari takes the cover away on play, before there is anything of the film to show.
+  var cover=function(v,url){
+    if(v.readyState<2)v.style.backgroundImage='url("'+url+'")';
+    v.removeAttribute('poster');v.setAttribute('poster',url);
+  };
+  var beside=function(p,url){
+    var i=new Image();p.copies.push(i);
+    i.onload=function(){if(!i.naturalWidth)lost(p);else if(p.film){cover(p.el,url);end(p);}else p.el.setAttribute('src',url);};
+    // The marked address may be refused: then the first request, if nothing has come of it, is let go and made anew.
+    i.onerror=function(){if(!p.film&&!coming(p))p.el.removeAttribute('src');lost(p);};
+    i.src=url;
+  };
+  var ask=function(p){
+    var el=p.el,first=!p.since;
+    drop(left,p);open.push(p);p.since=Date.now();
+    // Safari's engine never asks twice for an address that is still unanswered, so that one is asked for under a marked
+    // address, beside the page: whichever arrives first is shown.
+    if(p.film||p.mark)return beside(p,p.mark?p.src+'?again='+(++p.marks):p.src);
+    if(first){
+      el.onload=function(){if(el.naturalWidth)end(p);else lost(p);};
+      el.onerror=function(){lost(p);};
+      if(el.complete&&el.naturalWidth)return end(p);
+      el.loading='eager';
+      if(!el.complete)return;
+    }
+    // It failed. The same engine remembers a failed address until it is cleared.
+    if(!coming(p)){el.removeAttribute('src');el.setAttribute('src',p.src);}
+  };
+  var next=function(){
+    for(;;){
+      var now=Date.now(),near=ahead,best=null,n=busy();
+      left.forEach(function(p){if(p.after>now)return;var f=far(p.el);if(f<near){near=f;best=p;}});
+      // What is on the screen does not wait for the rest; the rest waits for it.
+      if(!best||(near?n[0]||n[1]>1:n[0]>1))return;
+      ask(best);
+    }
+  };
+  // Firefox reports half a picture as loaded, finds out later that it cannot show it, and tells nobody.
+  var spoilt=function(){done.filter(function(p){return p.el.complete&&!p.el.naturalWidth;}).forEach(lost);};
+  var settle=function(){
+    var n=busy();
+    if(n[0]+n[1]){rest=setTimeout(settle,1000);return;}
+    films=films.filter(function(v){if(far(v))return true;if(v.preload==='none')v.preload='metadata';return false;});
+  };
+  var soon=function(){
+    clearTimeout(rest);rest=setTimeout(settle,1000);
+    if(!due)due=setTimeout(function(){due=0;spoilt();next();},60);
+  };
+  // No answer in this time: back in the queue. The request itself stays open and may still win.
+  var unanswered=function(ms){
+    var now=Date.now();
+    open.slice().forEach(function(p){
+      if(now-p.since<ms*(coming(p)?3:1)*[1,2,4][Math.min(p.quiet,2)])return;
+      p.quiet++;p.mark=true;p.after=0;drop(open,p);left.push(p);
+    });
+  };
+  // Back online, or back from another app: ask at once.
+  var again=function(){
+    if(d.visibilityState==='hidden')return;
+    left.concat(open).forEach(function(p){p.after=p.fails=p.quiet=0;});
+    unanswered(8000);spoilt();next();
+  };
+  setInterval(function(){if(d.visibilityState!=='hidden'&&left.length+open.length){unanswered(20000);next();}},2000);
+  all('video').forEach(function(v){v.addEventListener('loadeddata',function(){v.style.background='';});});
+  w.addEventListener('scroll',soon,{passive:true});w.addEventListener('resize',soon);
+  w.addEventListener('online',again);d.addEventListener('visibilitychange',again);
+  soon();next();
+})();`;
+
+/** A thumbnail of a picture, a few hundred bytes, shown softly in its place until the picture itself is there. */
+async function preview(file) {
+  return `data:image/webp;base64,${(await sharp(file).resize({ width: 32 }).blur(1).webp({ quality: 40, effort: 6 }).toBuffer()).toString('base64')}`;
+}
 
 /**
  * Behaviour only the Artifact edition needs. Caption files cannot be published there, so the
@@ -240,7 +361,7 @@ export function readCues(vtt) {
  * files beside it instead of embedded, so the films can stream at higher quality. `swap` maps
  * a media path to a better encode for this output. Returns the files to publish.
  */
-export function writeArtifact({ clientDir, cssFile, html, outDir, swap = {} }) {
+export async function writeArtifact({ clientDir, cssFile, html, outDir, swap = {} }) {
   // Public sharing accepts only image, video and audio files (JPEG, PNG, GIF, WebP, MP4,
   // WebM, MP3, WAV), so this edition embeds no fonts and no caption files: fonts load from
   // Google Fonts under the same family names, and captions are carried in the page itself.
@@ -261,12 +382,26 @@ export function writeArtifact({ clientDir, cssFile, html, outDir, swap = {} }) {
   const LIMIT = ' Up to 4,000 characters.';
   if (!html.includes(LIMIT)) throw new Error('Artifact edition: the sentence about the request field it removes has changed');
   // Shown inside a frame, where most other sites refuse to open: links that leave get their own tab.
-  const body = html.replace(OFFLINE, 'One-page edition · ').replace(LIMIT, '').replace(/<a href="https:/g, '<a target="_blank" href="https:').replace(/<track\b[^>]*>/g, '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => {
+  let body = html.replace(OFFLINE, 'One-page edition · ').replace(LIMIT, '').replace(/<a href="https:/g, '<a target="_blank" href="https:').replace(/<track\b[^>]*>/g, '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => {
     const real = swap[path] ?? path;
     const name = real.split('/').pop();
     files.set(`media/${name}`, join(clientDir, real));
     return `${attr}="media/${name}"`;
-  });
+  }).replace(/(<video\b[^>]*\spreload=)"metadata"/g, '$1"none"');
+  // Each picture carries its own preview, so its place on the page is never an empty box (ARTIFACT_MEDIA_SCRIPT).
+  for (const [tag, name] of [...body.matchAll(/<img\b[^>]*\ssrc="(media\/[^"]+)"[^>]*>/g)]) {
+    const at = /style="object-position:([^";]+)"/.exec(tag)?.[1];
+    if (!at) throw new Error(`Artifact edition: a picture has no position to place its preview by: ${tag.slice(0, 120)}`);
+    const thumb = await preview(files.get(name));
+    body = body.replace(tag, () => tag.replace(`style="object-position:${at}"`, `style="object-position:${at};background:url(${thumb}) ${at}/cover no-repeat"`));
+  }
+  // So does each film. Its cover waits its turn with the pictures; only the first film's is asked for at once.
+  for (const [tag, name] of [...body.matchAll(/<video\b[^>]*?\sposter="(media\/[^"]+)"[^>]*>/g)]) {
+    if (/\sstyle="/.test(tag)) throw new Error(`Artifact edition: a film has a style of its own, which its preview would replace: ${tag.slice(0, 120)}`);
+    const thumb = await preview(files.get(name));
+    const first = tag.includes(' data-sa-film');
+    body = body.replace(tag, () => tag.replace(` poster="${name}"`, `${first ? ` poster="${name}"` : ''} data-poster="${name}" style="background:url(${thumb}) center/cover no-repeat"`));
+  }
   // The host's reset is unlayered, so it outranks the site's layered CSS: restate the body basics.
   const fix = ':root{color-scheme:dark;--font-sans:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"Geist Mono","Geist Mono Variable",ui-monospace,Menlo,monospace}body{background:var(--color-onyx);color:var(--color-ivory);font-family:var(--font-sans);font-size:1rem;line-height:1.55}';
   const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="${ARTIFACT_FONTS}">`;
@@ -286,6 +421,7 @@ ${fonts}
 <body>
 ${body}
 <script type="application/json" id="sa-captions">${JSON.stringify(captions).replace(/</g, '\\u003c')}</script>
+<script>${ARTIFACT_MEDIA_SCRIPT}</script>
 <script>${SCRIPT}</script>
 <script>${ARTIFACT_SCRIPT}</script>
 ${ARTIFACT_KEEP_TYPED}

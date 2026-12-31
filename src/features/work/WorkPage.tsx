@@ -104,12 +104,13 @@ export default function WorkPage() {
                 </div>
               </fieldset>
             </div>
-            <div className="mt-6 flex items-center justify-between gap-4">
-              <p className="t-meta text-2" aria-live="polite" aria-atomic="true">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4">
+              {/* The words wrap before the button does; at a very large text size the button takes a line of its own. */}
+              <p className="t-meta text-2 min-w-0 flex-1 basis-40" aria-live="polite" aria-atomic="true">
                 Showing {results.length} of {publishedProjects.length} {publishedProjects.length === 1 ? 'project' : 'projects'}{below.length && below.length < results.length ? ', including the one above' : ''}
               </p>
               {filtered ? (
-                <button type="button" onClick={reset} className="t-small inline-flex min-h-11 items-center gap-2 underline-offset-4 hover:underline">
+                <button type="button" onClick={reset} className="t-small inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap underline-offset-4 hover:underline">
                   <Icon as={RotateCcw} size={16} /> Clear filters
                 </button>
               ) : null}

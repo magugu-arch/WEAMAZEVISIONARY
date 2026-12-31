@@ -1,16 +1,16 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ImageOff } from 'lucide-react';
 import { images } from '@/content/media.generated';
 import type { ImageId } from '@/content/media.generated';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/lib/icon';
+import { usePictureRetry } from './usePictureRetry';
 
 const src = (id: string, w: number, ext: string) => `/images/${id}-${w}.${ext}`;
 
 /**
  * Art-directed responsive image: AVIF → WebP → JPEG, intrinsic dimensions to
- * prevent layout shift, focal-point cropping and a visible failed-media state.
+ * prevent layout shift, focal-point cropping, second tries and a visible failed-media state.
  * `priority` is reserved for genuine first-viewport (LCP) images only.
  */
 export function ResponsiveImage({
@@ -39,7 +39,7 @@ export function ResponsiveImage({
   parallax?: boolean;
 }) {
   const img = images[id];
-  const [failed, setFailed] = useState(false);
+  const { failed, attempt, picture } = usePictureRetry();
   const widths = img.widths as readonly number[];
   const largest = widths[widths.length - 1] ?? img.width;
   const set = (ext: string) => widths.map((w) => `${src(img.id, w, ext)} ${w}w`).join(', ');
@@ -55,10 +55,11 @@ export function ResponsiveImage({
         </div>
       ) : (
         <MaybeLayer on={parallax}>
-        <picture>
+        <picture key={attempt}>
           <source type="image/avif" srcSet={set('avif')} sizes={sizes} />
           <source type="image/webp" srcSet={set('webp')} sizes={sizes} />
           <img
+            {...picture}
             src={src(img.id, largest, 'jpg')}
             srcSet={set('jpg')}
             sizes={sizes}
@@ -68,7 +69,6 @@ export function ResponsiveImage({
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
             fetchPriority={priority ? 'high' : 'auto'}
-            onError={() => setFailed(true)}
             className={cn('absolute inset-0 h-full w-full', fit === 'cover' ? 'object-cover' : 'object-contain', imgClassName)}
             style={{ objectPosition: `${img.focal[0] * 100}% ${img.focal[1] * 100}%` }}
           />

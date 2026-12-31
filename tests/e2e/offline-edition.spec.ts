@@ -24,15 +24,9 @@ for (const [name, device] of Object.entries(PHONES)) {
       await page.goto(FILE, { waitUntil: 'load' });
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ideas with intent.Experiences with impact.');
       expect(await page.locator('h2').count()).toBeGreaterThanOrEqual(9);
-      // Every image decoded from embedded data.
-      await page.evaluate(async () => {
-        for (const img of Array.from(document.images)) {
-          img.loading = 'eager';
-          if (!img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
-        }
-      });
-      const broken = await page.evaluate(() => Array.from(document.images).filter((i) => !i.naturalWidth).length);
-      expect(broken).toBe(0);
+      // Every image decoded from embedded data, none put off: a "lazy" one comes up late in Safari's engine.
+      await expect(page.locator('img[loading="lazy"]')).toHaveCount(0);
+      await expect.poll(() => page.evaluate(() => Array.from(document.images).filter((i) => !(i.complete && i.naturalWidth)).length), { timeout: 15_000 }).toBe(0);
       // Film: embedded source; with JS off, native controls give a way to pause.
       const film = page.locator('video[data-sa-film]');
       await expect(film).toHaveAttribute('poster', /^data:image\/webp/);
@@ -186,7 +180,7 @@ test('offline edition, JavaScript off: the film has a frame of its own shape and
     const film = page.locator('video[data-sa-film]');
     await expect(film).toHaveCSS('object-fit', js ? 'cover' : 'contain');
     if (!js) {
-      await page.mouse.wheel(0, 160);
+      await page.evaluate(() => window.scrollBy(0, 160));
       await page.waitForTimeout(300);
       const [box, frame] = [(await film.boundingBox())!, (await page.locator('[data-parallax-frame]').first().boundingBox())!];
       expect(Math.abs(box.y + box.height - frame.y - frame.height)).toBeLessThan(1);

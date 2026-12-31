@@ -14,7 +14,7 @@ export function Alert({ tone = 'info', title, children, className, live = true, 
       role={live ? (tone === 'error' ? 'alert' : 'status') : undefined}
       className={cn('flex gap-4 border p-4 md:p-5', tone === 'error' ? 'border-error' : 'border-rule-strong', className)}
     >
-      <Icon as={ICONS[tone]} size={20} className={cn('mt-0.5', tone === 'error' ? 'text-error' : tone === 'success' ? 'text-gold' : '')} />
+      <Icon as={ICONS[tone]} size={20} className={cn('mt-0.5 shrink-0', tone === 'error' ? 'text-error' : tone === 'success' ? 'text-gold' : '')} />
       <div className="min-w-0">
         <p className="font-medium">{title}</p>
         {children ? <div className="t-small text-2 mt-1.5 space-y-2">{children}</div> : null}

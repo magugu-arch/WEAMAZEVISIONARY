@@ -24,6 +24,8 @@
   :focus { outline: none; }
   :focus-visible { outline: var(--wv-focus); outline-offset: 3px; }
   [data-surface="light"] :focus-visible { outline-color: var(--color-onyx); }
+  /* A new page's heading receives focus for screen readers. It is not a control, and Safari framed it after a tap. */
+  main h1[tabindex="-1"] { outline: none; }
 
   [hidden] { display: none !important; }
   /* Fieldsets default to min-content width, which defeats horizontal scrolling inside them. */

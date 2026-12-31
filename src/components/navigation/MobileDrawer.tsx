@@ -47,7 +47,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     if (e.pointerType === 'mouse') return;
     spring.current!.stop();
     const tracker = new VelocityTracker();
-    tracker.add(e.clientX, e.clientY);
+    tracker.add(e.clientX, e.clientY, e.timeStamp);
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, tracker };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDialogElement>) => {
@@ -56,7 +56,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     if (!d || d.id !== e.pointerId || !el) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
-    d.tracker.add(e.clientX, e.clientY);
+    d.tracker.add(e.clientX, e.clientY, e.timeStamp);
     if (!d.axis) {
       if (Math.hypot(dx, dy) < 10) return;
       d.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
@@ -71,7 +71,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     const el = ref.current;
     drag.current = null;
     if (!d || d.id !== e.pointerId || d.axis !== 'x' || !el) return;
-    const v = d.tracker.velocity().x;
+    const v = d.tracker.velocity(e.timeStamp).x;
     const w = el.clientWidth;
     if (spring.current!.value + project(v) > w * 0.4) {
       spring.current!.to(w, { velocity: v, response: 0.3, onRest: () => { onClose(); requestAnimationFrame(release); } });

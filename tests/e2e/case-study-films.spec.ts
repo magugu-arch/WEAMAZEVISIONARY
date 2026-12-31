@@ -15,7 +15,8 @@ const CASES: { slug: string; key: string; h1: string; firstLine: string; board: 
 for (const c of CASES) {
   test(`${c.key}: film plays with sound only on request, storyboard opens full size, script reads as text`, async ({ page }) => {
     const filmRequests: string[] = [];
-    page.on('request', (r) => { if (r.url().includes(`/video/${c.key}-720p`)) filmRequests.push(r.url()); });
+    // Safari's engine announces a film it does not go on to ask for: only what was answered counts.
+    page.on('response', (r) => { if (r.status() && r.url().includes(`/video/${c.key}-720p`)) filmRequests.push(r.url()); });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/work/${c.slug}`, { waitUntil: 'load' });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(c.h1);
@@ -83,7 +84,7 @@ test('the Work page opens with DigitFMS, on the first screen of a desktop and a 
 
 test('the Work page shows the short film, and it plays there with sound only on request', async ({ page }) => {
   const filmRequests: string[] = [];
-  page.on('request', (r) => { if (r.url().includes('/video/bugs-720p')) filmRequests.push(r.url()); });
+  page.on('response', (r) => { if (r.status() && r.url().includes('/video/bugs-720p')) filmRequests.push(r.url()); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/work', { waitUntil: 'load' });
   const feature = page.locator('article', { has: page.getByRole('heading', { level: 2, name: 'If Bugs were Men' }) });
