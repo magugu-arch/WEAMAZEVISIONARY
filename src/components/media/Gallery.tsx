@@ -241,7 +241,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
             >
               <div ref={trackRef} className="flex h-full will-change-transform">
                 {single ? items.map((item) => (
-                  <figure key={item.image} className="flex h-full w-full shrink-0 flex-col overflow-y-auto overscroll-contain" tabIndex={scrolls ? 0 : undefined} role={scrolls ? 'group' : undefined} aria-label={scrolls ? item.caption : undefined}>
+                  <figure key={item.image} className={cn('flex h-full w-full shrink-0 flex-col', scrolls ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')} tabIndex={scrolls ? 0 : undefined} role={scrolls ? 'group' : undefined} aria-label={scrolls ? item.caption : undefined}>
                     {/* As large as fits, and never narrower than in the page, where its column is at most --wv-max wide. */}
                     <div className="m-auto w-full shrink-0" style={{ width: `min(100cqw, max(var(--wv-max), 100cqh * ${images[item.image].width} / ${images[item.image].height}))` }}>
                       <ResponsiveImage id={item.image} sizes="100vw" className="!bg-transparent" />

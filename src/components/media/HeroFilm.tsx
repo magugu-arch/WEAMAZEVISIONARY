@@ -42,7 +42,7 @@ export function HeroFilm({ className }: { className?: string }) {
   const [canPlay, setCanPlay] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const wantsPlay = useRef(true);
-  const { attempt, picture } = usePictureRetry();
+  const { attempt, mark, picture } = usePictureRetry();
 
   const attach = useCallback(async (autoplay: boolean) => {
     const v = videoRef.current;
@@ -133,10 +133,10 @@ export function HeroFilm({ className }: { className?: string }) {
   const playing = state === 'playing' || state === 'loading';
   const pictureSources = (base: { desktop: string; mobile: string }, media?: string) => (
     <>
-      <source media={media ? `${MOBILE} and ${media}` : MOBILE} type="image/avif" srcSet={`${base.mobile}.avif`} />
-      <source media={media ? `${MOBILE} and ${media}` : MOBILE} type="image/webp" srcSet={`${base.mobile}.webp`} />
-      <source media={media} type="image/avif" srcSet={`${base.desktop}.avif`} />
-      <source media={media} type="image/webp" srcSet={`${base.desktop}.webp`} />
+      <source media={media ? `${MOBILE} and ${media}` : MOBILE} type="image/avif" srcSet={`${base.mobile}.avif${mark}`} />
+      <source media={media ? `${MOBILE} and ${media}` : MOBILE} type="image/webp" srcSet={`${base.mobile}.webp${mark}`} />
+      <source media={media} type="image/avif" srcSet={`${base.desktop}.avif${mark}`} />
+      <source media={media} type="image/webp" srcSet={`${base.desktop}.webp${mark}`} />
     </>
   );
 

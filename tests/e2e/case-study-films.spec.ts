@@ -95,6 +95,7 @@ test('the Work page shows the short film, and it plays there with sound only on 
   expect(filmRequests).toEqual([]);
 
   const watch = feature.getByRole('button', { name: /^Watch the film\s*, 6 minutes, with sound$/ });
+  await expect(film).toHaveAttribute('tabindex', '-1'); // until it has its controls, the button is the only stop
   await watch.focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => { const v = document.querySelector('video'); return Boolean(v && !v.paused && v.currentTime > 0.3); }, null, { timeout: 15_000 });

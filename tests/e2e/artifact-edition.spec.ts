@@ -143,6 +143,42 @@ test('a picture that gets no answer is asked for again, and the first request ma
   expect(other).toEqual(['', '?again=1']);
 });
 
+test('a host that refuses the marked address: the first request is let go, and the plain address asked for anew', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const asked: Record<string, string[]> = { 'digitfms-storyboard': [], 'digitfms-frame-truck-at-dawn': [] };
+  const { frame } = await open(page, (path, time, query) => {
+    const name = Object.keys(asked).find((n) => path.includes(n));
+    if (!name) return undefined;
+    asked[name]!.push(query);
+    return query ? 'refuse' : time === 1 ? 'ignore' : undefined;
+  }, true);
+  for (const [name, there] of [
+    ['digitfms-frame-truck-at-dawn', () => frame.locator('video[src*="digitfms-"]').getAttribute('poster')],
+    ['digitfms-storyboard', async () => ((await missing(frame, 0)).length ? null : 'all')],
+  ] as const) {
+    if (name.endsWith('storyboard')) await goTo(frame, name);
+    else await frame.locator('video[src*="digitfms-"]').evaluate((v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect.poll(() => asked[name]).toContain('');
+    await page.clock.runFor(24_000);
+    await expect.poll(() => asked[name]!.filter(Boolean).length).toBeGreaterThan(0);
+    await page.waitForTimeout(200); // the refusal arrives
+    await page.clock.runFor(2_000);
+    await expect.poll(there, { timeout: 10_000 }).not.toBeNull();
+  }
+});
+
+test('a cover that comes after the film has begun is not laid behind it', async ({ page }) => {
+  let answer = () => {};
+  const late = new Promise<void>((done) => { answer = done; });
+  const { frame } = await open(page, (path) => (path.includes('digitfms-frame-truck-at-dawn') ? late : undefined));
+  const film = frame.locator('video[src*="digitfms-"]');
+  await film.evaluate((v) => { v.scrollIntoView({ block: 'center', behavior: 'instant' }); v.dispatchEvent(new Event('loadeddata')); });
+  expect(await film.evaluate((v) => v.style.backgroundImage)).toBe('');
+  answer();
+  await expect(film).toHaveAttribute('poster', /truck-at-dawn/, { timeout: 10_000 });
+  expect(await film.evaluate((v) => v.style.backgroundImage)).toBe('');
+});
+
 test('every film carries the same captions as the site', async ({ page }) => {
   const { frame, problems } = await open(page);
   const films = await frame.locator('video').evaluateAll((all) => (all as HTMLVideoElement[]).map((v) => ({

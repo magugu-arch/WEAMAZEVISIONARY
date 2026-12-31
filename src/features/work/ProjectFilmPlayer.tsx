@@ -29,21 +29,25 @@ function useCover(film: RefObject<HTMLVideoElement | null>, url: string) {
     if (!v) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let tries = 0;
+    let marks = 0;
+    let shown = v.readyState >= 2; // the film itself is showing
     const img = new Image();
-    const ask = () => { img.removeAttribute('src'); img.src = url; };
-    const uncover = () => { v.style.background = ''; };
+    const ask = (address: string) => { img.removeAttribute('src'); img.src = address; };
+    const askAgain = () => ask(`${url}?again=${++marks}`); // an address of its own, as in usePictureRetry
+    const uncover = () => { shown = true; v.style.background = ''; };
     img.onload = () => {
-      if (v.readyState >= 2) return; // the film itself is showing
-      v.style.background = `url("${url}") center/contain no-repeat`;
+      if (shown) return;
+      const address = img.getAttribute('src') ?? url;
+      v.style.background = `url("${address}") center/contain no-repeat`;
       v.removeAttribute('poster');
-      v.setAttribute('poster', url);
+      v.setAttribute('poster', address);
     };
     img.onerror = () => {
       const wait = RETRY_AFTER[tries++];
-      if (wait !== undefined) timer = setTimeout(ask, wait);
+      if (wait !== undefined) timer = setTimeout(askAgain, wait);
     };
-    const again = () => { if (!img.naturalWidth) { clearTimeout(timer); tries = 0; ask(); } };
-    ask();
+    const again = () => { if (!img.naturalWidth) { clearTimeout(timer); tries = 0; askAgain(); } };
+    ask(url);
     v.addEventListener('loadeddata', uncover);
     window.addEventListener('online', again);
     return () => {
@@ -112,7 +116,7 @@ export function ProjectFilmPlayer({ film, invitation, textVersions = 'Captions a
           ref={ref}
           className={cn('absolute inset-0 h-full w-full', holdsBar && !started && 'cursor-pointer')}
           controls={!holdsBar || !scripted || started}
-          tabIndex={started ? 0 : undefined}
+          tabIndex={started ? 0 : holdsBar && scripted ? -1 : undefined} // without its bar it can do nothing yet: the button is the stop
           onClick={holdsBar && !started ? play : undefined}
           playsInline
           preload="none"

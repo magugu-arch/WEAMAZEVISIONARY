@@ -140,3 +140,28 @@ test('the opening picture and a film cover come on a second request too', async 
   await page.getByRole('button', { name: /^Play film/ }).click();
   await expect.poll(() => film.evaluate((v) => v.style.backgroundImage), { timeout: 10_000 }).toBe('');
 });
+
+test('the opening picture comes under a new address when its own one is lost for good', async ({ page }) => {
+  // Safari's engine remembers that a preloaded address failed. With the loop paused on an earlier visit, no film covers the gap.
+  await page.route(/studio-film-poster.*\.(avif|webp|jpg)/, (r) => (new URL(r.request().url()).search ? r.continue() : r.abort('connectionfailed')));
+  await page.addInitScript(() => localStorage.setItem('wv:hero-film', 'paused'));
+  await page.goto('/');
+  const opening = page.locator('main picture img').first();
+  await expect.poll(() => opening.evaluate((i) => (i as HTMLImageElement).naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
+});
+
+test('a picture and a film cover that got no answer are asked for again when the connection returns', async ({ page }) => {
+  // The first requests stay open for ever; a browser would let another one for the same address wait with them.
+  await page.route(/\/(images|video)\/.*\.(avif|webp|jpg)/, (r) => (new URL(r.request().url()).search ? r.continue() : undefined));
+  await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1500); // the page's script is running
+  const film = page.locator('main video').first();
+  const board = page.locator('main img[src*="digitfms-storyboard"]').first();
+  const width = () => board.evaluate((i) => (i as HTMLImageElement).naturalWidth);
+  const covered = () => film.evaluate((v) => v.style.backgroundImage);
+  expect([await width(), await covered()]).toEqual([0, '']);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(covered, { timeout: 10_000 }).toContain('?again=');
+  await board.evaluate((i) => i.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect.poll(width, { timeout: 10_000 }).toBeGreaterThan(0);
+});

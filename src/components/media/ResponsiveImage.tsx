@@ -6,8 +6,6 @@ import { cn } from '@/lib/cn';
 import { Icon } from '@/lib/icon';
 import { usePictureRetry } from './usePictureRetry';
 
-const src = (id: string, w: number, ext: string) => `/images/${id}-${w}.${ext}`;
-
 /**
  * Art-directed responsive image: AVIF → WebP → JPEG, intrinsic dimensions to
  * prevent layout shift, focal-point cropping, second tries and a visible failed-media state.
@@ -39,10 +37,11 @@ export function ResponsiveImage({
   parallax?: boolean;
 }) {
   const img = images[id];
-  const { failed, attempt, picture } = usePictureRetry();
+  const { failed, attempt, mark, picture } = usePictureRetry();
+  const src = (w: number, ext: string) => `/images/${img.id}-${w}.${ext}${mark}`;
   const widths = img.widths as readonly number[];
   const largest = widths[widths.length - 1] ?? img.width;
-  const set = (ext: string) => widths.map((w) => `${src(img.id, w, ext)} ${w}w`).join(', ');
+  const set = (ext: string) => widths.map((w) => `${src(w, ext)} ${w}w`).join(', ');
   const ratio = aspect ?? `${img.width} / ${img.height}`;
   const altText = decorative ? '' : (alt ?? img.alt);
 
@@ -60,7 +59,7 @@ export function ResponsiveImage({
           <source type="image/webp" srcSet={set('webp')} sizes={sizes} />
           <img
             {...picture}
-            src={src(img.id, largest, 'jpg')}
+            src={src(largest, 'jpg')}
             srcSet={set('jpg')}
             sizes={sizes}
             width={img.width}

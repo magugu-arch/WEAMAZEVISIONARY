@@ -188,6 +188,19 @@ test('a board is never smaller full screen than in the page, can be enlarged wit
   }
 });
 
+test('a board on its own is swiped away with a finger, like the pictures of a gallery', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto('/work/digitfms-nothing-moves-unseen');
+  await page.getByRole('button', { name: /^Open image 1 of 1/ }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.waitForTimeout(500);
+  await touchDrag(page, await ctx.newCDPSession(page), { x: 200, y: 380 }, { x: 204, y: 700 }, 8);
+  await expect(dialog).toBeHidden();
+  await ctx.close();
+});
+
 test('a tap while an image is still sliding never leaves it between two places', async ({ page }) => {
   await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'load' });
   await page.getByRole('button', { name: /^Open image 1 of ([2-9]|\d\d)/ }).first().click();

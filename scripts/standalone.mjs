@@ -214,10 +214,14 @@ const ARTIFACT_MEDIA_SCRIPT = `(function(){
   };
   // Its size is known before its end has arrived: it is on its way.
   var coming=function(p){return p.copies.concat(p.film?[]:p.el).some(function(i){return i.naturalWidth&&!i.complete;});};
-  // Who has the line now, [on the screen, elsewhere]. One without an answer keeps it for a while only.
+  // Who has the line now: [on the screen for 20 seconds at most, elsewhere, on the screen]. One without an answer keeps
+  // it for a while only.
   var busy=function(){
-    var now=Date.now(),n=[0,0];
-    open.forEach(function(p){var f=far(p.el);if(now-p.since<(coming(p)?60000:f?8000:20000))n[f?1:0]++;});
+    var now=Date.now(),n=[0,0,0];
+    open.forEach(function(p){
+      var f=far(p.el),t=now-p.since,held=t<(coming(p)?60000:f?8000:20000);
+      if(f)n[1]+=held;else{n[0]+=t<20000;n[2]+=held;}
+    });
     return n;
   };
   var end=function(p){
@@ -232,29 +236,34 @@ const ARTIFACT_MEDIA_SCRIPT = `(function(){
   };
   // A film's cover, also behind the film: Safari takes the cover away on play, before there is anything of the film to show.
   var cover=function(v,url){
-    if(v.readyState<2)v.style.backgroundImage='url("'+url+'")';
+    if(!v.saSeen)v.style.backgroundImage='url("'+url+'")';
     v.removeAttribute('poster');v.setAttribute('poster',url);
   };
   var beside=function(p,url){
     var i=new Image();p.copies.push(i);
     i.onload=function(){if(!i.naturalWidth)lost(p);else if(p.film){cover(p.el,url);end(p);}else p.el.setAttribute('src',url);};
-    // The marked address may be refused: then the first request, if nothing has come of it, is let go and made anew.
-    i.onerror=function(){if(!p.film&&!coming(p))p.el.removeAttribute('src');lost(p);};
+    // The marked address may be refused: then the earlier requests, if nothing has come of them, are let go and one is
+    // made anew. While they are open, the browser would only join them.
+    i.onerror=function(){
+      p.copies=p.copies.filter(function(x){if(!x.naturalWidth){x.onload=x.onerror=null;x.removeAttribute('src');}return x.naturalWidth;});
+      if(!p.film&&!coming(p))p.el.removeAttribute('src');
+      lost(p);
+    };
     i.src=url;
   };
   var ask=function(p){
     var el=p.el,first=!p.since;
     drop(left,p);open.push(p);p.since=Date.now();
-    // Safari's engine never asks twice for an address that is still unanswered, so that one is asked for under a marked
-    // address, beside the page: whichever arrives first is shown.
-    if(p.film||p.mark)return beside(p,p.mark?p.src+'?again='+(++p.marks):p.src);
-    if(first){
+    if(first&&!p.film){
       el.onload=function(){if(el.naturalWidth)end(p);else lost(p);};
       el.onerror=function(){lost(p);};
       if(el.complete&&el.naturalWidth)return end(p);
       el.loading='eager';
-      if(!el.complete)return;
     }
+    // Safari's engine never asks twice for an address that is still unanswered, so that one is asked for under a marked
+    // address, beside the page: whichever arrives first is shown.
+    if(p.film||p.mark)return beside(p,p.mark?p.src+'?again='+(++p.marks):p.src);
+    if(first&&!el.complete)return;
     // It failed. The same engine remembers a failed address until it is cleared.
     if(!coming(p)){el.removeAttribute('src');el.setAttribute('src',p.src);}
   };
@@ -263,7 +272,7 @@ const ARTIFACT_MEDIA_SCRIPT = `(function(){
       var now=Date.now(),near=ahead,best=null,n=busy();
       left.forEach(function(p){if(p.after>now)return;var f=far(p.el);if(f<near){near=f;best=p;}});
       // What is on the screen does not wait for the rest; the rest waits for it.
-      if(!best||(near?n[0]||n[1]>1:n[0]>1))return;
+      if(!best||(near?n[2]||n[1]>1:n[0]>1))return;
       ask(best);
     }
   };
@@ -271,29 +280,34 @@ const ARTIFACT_MEDIA_SCRIPT = `(function(){
   var spoilt=function(){done.filter(function(p){return p.el.complete&&!p.el.naturalWidth;}).forEach(lost);};
   var settle=function(){
     var n=busy();
-    if(n[0]+n[1]){rest=setTimeout(settle,1000);return;}
+    if(n[1]+n[2]){rest=setTimeout(settle,1000);return;}
     films=films.filter(function(v){if(far(v))return true;if(v.preload==='none')v.preload='metadata';return false;});
   };
   var soon=function(){
     clearTimeout(rest);rest=setTimeout(settle,1000);
     if(!due)due=setTimeout(function(){due=0;spoilt();next();},60);
   };
-  // No answer in this time: back in the queue. The request itself stays open and may still win.
+  // No answer in this time, a minute at most: back in the queue. The request itself stays open and may still win.
   var unanswered=function(ms){
     var now=Date.now();
     open.slice().forEach(function(p){
-      if(now-p.since<ms*(coming(p)?3:1)*[1,2,4][Math.min(p.quiet,2)])return;
+      if(now-p.since<Math.min(ms*(coming(p)?3:1)*[1,2,3][Math.min(p.quiet,2)],60000))return;
       p.quiet++;p.mark=true;p.after=0;drop(open,p);left.push(p);
     });
   };
-  // Back online, or back from another app: ask at once.
-  var again=function(){
+  // Back online, or back from another app: ask at once. What was on its way when the line went is not waited for.
+  var again=function(e){
     if(d.visibilityState==='hidden')return;
-    left.concat(open).forEach(function(p){p.after=p.fails=p.quiet=0;});
-    unanswered(8000);spoilt();next();
+    var online=e.type==='online';
+    left.concat(open).forEach(function(p){p.after=p.fails=p.quiet=0;if(online&&coming(p))p.mark=true;});
+    unanswered(online?0:8000);spoilt();next();
   };
   setInterval(function(){if(d.visibilityState!=='hidden'&&left.length+open.length){unanswered(20000);next();}},2000);
-  all('video').forEach(function(v){v.addEventListener('loadeddata',function(){v.style.background='';});});
+  // A film that has shown something needs nothing behind it any more, also not while it looks for another place.
+  all('video').forEach(function(v){
+    var seen=function(){v.saSeen=true;v.style.background='';};
+    v.addEventListener('loadeddata',seen);if(v.readyState>1)seen();
+  });
   w.addEventListener('scroll',soon,{passive:true});w.addEventListener('resize',soon);
   w.addEventListener('online',again);d.addEventListener('visibilitychange',again);
   soon();next();

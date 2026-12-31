@@ -5,8 +5,9 @@ import type { SyntheticEvent } from 'react';
 export const RETRY_AFTER = [1000, 4000];
 
 /**
- * Second tries for a <picture>. Give `attempt` to the <picture> as its key, so that each try is a new
- * element (Safari's engine does not ask again for an address that failed), and spread `picture` on its <img>.
+ * Second tries for a <picture>. Give `attempt` to the <picture> as its key, add `mark` to every address in it, and
+ * spread `picture` on its <img>. Each try is then a new element with an address of its own: a browser may remember
+ * that an address failed (Safari's engine does, for a preloaded one), or join a request that never got an answer.
  */
 export function usePictureRetry() {
   const [failed, setFailed] = useState(false);
@@ -45,5 +46,5 @@ export function usePictureRetry() {
     // Firefox reports half a picture as loaded.
     onLoad: (e: SyntheticEvent<HTMLImageElement>) => { if (!e.currentTarget.naturalWidth) lost(); },
   };
-  return { failed, attempt, picture };
+  return { failed, attempt, mark: attempt ? `?again=${attempt}` : '', picture };
 }
