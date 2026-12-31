@@ -13,7 +13,7 @@ const out = new URL('../docs/qa/screens/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 
 const widths = [320, 375, 390, 768, 1024, 1280, 1440, 1920];
-const templates = ['/services', '/services/ai-presentations-pitch-decks', '/work', '/work/digitfms-nothing-moves-unseen', '/work/miss-rhee-beauty-the-space-of-restoration', '/work/my-backyard', '/approach', '/studio', '/insights', '/insights/before-you-brief-a-creative-technology-studio', '/start-a-project', '/book-a-call', '/contact', '/privacy', '/does-not-exist'];
+const templates = ['/services', '/services/ai-presentations-pitch-decks', '/work', '/work/paul-mnisi-the-culture-connector', '/work/digitfms-nothing-moves-unseen', '/work/miss-rhee-beauty-the-space-of-restoration', '/work/my-backyard', '/approach', '/studio', '/insights', '/insights/before-you-brief-a-creative-technology-studio', '/start-a-project', '/book-a-call', '/contact', '/privacy', '/does-not-exist'];
 const slug = (p) => (p === '/' ? 'home' : p.replace(/^\//, '').replace(/\//g, '_'));
 
 const browser = await chromium.launch();

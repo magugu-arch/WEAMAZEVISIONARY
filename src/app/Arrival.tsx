@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from 'react-router';
 import { initReveal } from '@/lib/reveal';
 import { initParallaxFallback } from '@/lib/parallax';
 import { arrive, rememberPlaces, settle } from '@/lib/scroll-memory';
+import type { Opened } from '@/lib/scroll-memory';
 
 /**
  * What happens when a page is on screen: scroll position, then for a new page head sync,
@@ -17,7 +18,6 @@ import { arrive, rememberPlaces, settle } from '@/lib/scroll-memory';
 /** The page is also rendered on the server, where there is nothing to paint. */
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export type Opened = { path: string; hash: string };
 /** @param openedOn the page the visit began on: someone quick can follow a link before this part has started. */
 export function Arrival({ openedOn, announce }: { openedOn: Opened; announce: (title: string) => void }) {
   const location = useLocation();

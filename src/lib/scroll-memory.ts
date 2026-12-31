@@ -9,6 +9,8 @@ type HistoryState = { key?: string; idx?: number; wvEntry?: string; wvPlaces?: R
 const KEEP = 50;
 
 let places: Map<string, number> | undefined;
+export type Opened = { path: string; hash: string };
+let opened: Opened | undefined;
 /** The history entry whose page is on screen. While the next page is on its way it is still the last one. */
 let shown: string | undefined;
 
@@ -19,6 +21,17 @@ function currentEntry(): string | undefined {
   const s = state();
   return s?.key ?? (s?.idx === undefined ? s?.wvEntry : `entry-${s.idx}`);
 }
+
+/**
+ * Call as soon as the site's code starts. Someone quick can press Back while the page is still
+ * getting ready; by then the address and its history entry are already those of another page.
+ */
+export function noteOpening(): void {
+  opened = { path: window.location.pathname, hash: window.location.hash };
+  places = new Map(Object.entries(state()?.wvPlaces ?? {}));
+}
+/** The page the visit (or this refresh) began on. */
+export const openedOn = () => opened;
 
 /** Call when the page for the current entry is on screen. Returns the place left on it, if known. */
 export function arrive(): number | undefined {

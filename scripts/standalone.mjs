@@ -33,6 +33,19 @@ const SCRIPT = `(function(){
   var reduce=w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var c=navigator.connection,save=!!(c&&c.saveData);
   var v=d.querySelector('[data-sa-film]');
+  // While the film is being watched with sound it is shown whole and stays still in its frame,
+  // so its controls never slide out of view; the poster and the silent loop keep their framing.
+  var layer=v&&(v.closest('[data-parallax-layer]')||v.parentNode),cc=[];
+  if(v){
+    v.addEventListener('play',function(){if(!v.muted)layer.setAttribute('data-watching','');});
+    v.addEventListener('ended',function(){layer.removeAttribute('data-watching');});
+  }
+  // One film with sound at a time: starting (or unmuting) one pauses any other.
+  var alone=function(e){
+    var x=e.target;if(x.tagName!=='VIDEO'||x.paused||x.muted)return;
+    Array.prototype.forEach.call(d.querySelectorAll('video'),function(o){if(o!==x&&!o.paused&&!o.muted)o.pause();});
+  };
+  d.addEventListener('play',alone,true);d.addEventListener('volumechange',alone,true);
   // Without script the film is a poster with native controls (tap to play, with sound).
   // With script, and when motion and data are welcome, it becomes a muted ambient loop with
   // Pause and "Watch the film" (restarts with sound and native controls), as on the site.
@@ -45,10 +58,10 @@ const SCRIPT = `(function(){
     var dur=d.createElement('span');dur.setAttribute('aria-hidden','true');dur.className='sa-film-dur';dur.textContent=v.getAttribute('data-duration')||'';wb.appendChild(dur);
     var sr=d.createElement('span');sr.className='sr-only';sr.textContent=', with sound';wb.appendChild(sr);
     var pb=d.createElement('button');pb.type='button';pb.className='sa-film-btn';
-    var set=function(){var p=!v.paused;pb.textContent=p?'Pause':'Play';pb.setAttribute('aria-label',p?'Pause film':'Play film');pb.setAttribute('aria-pressed',String(!p));};
+    var set=function(){var p=!v.paused;pb.textContent=p?'Pause':'Play';pb.setAttribute('aria-label',p?'Pause film':'Play film');};
     pb.addEventListener('click',function(){if(v.paused){v.play().catch(function(){});}else{v.pause();}});
-    wb.addEventListener('click',function(){v.loop=false;v.muted=false;v.currentTime=0;v.controls=true;bar.hidden=true;v.play().catch(function(){});v.focus();});
-    v.addEventListener('ended',function(){v.controls=false;v.muted=true;v.loop=true;bar.hidden=false;v.currentTime=0;v.play().catch(function(){});});
+    wb.addEventListener('click',function(){v.loop=false;v.muted=false;layer.setAttribute('data-watching','');cc.forEach(function(t){t.mode='showing';});v.currentTime=0;v.controls=true;bar.hidden=true;v.play().catch(function(){});v.focus();});
+    v.addEventListener('ended',function(){cc=Array.prototype.filter.call(v.textTracks,function(t){return t.mode==='showing';});cc.forEach(function(t){t.mode='disabled';});v.controls=false;v.muted=true;v.loop=true;bar.hidden=false;v.currentTime=0;v.play().catch(function(){});});
     v.addEventListener('play',set);v.addEventListener('pause',set);
     bar.appendChild(pb);bar.appendChild(wb);frame.appendChild(bar);
     var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});
@@ -86,6 +99,11 @@ const EXTRA_CSS = `
 .sa-rail-prev{left:8px}.sa-rail-next{right:8px}
 @media (hover:hover) and (pointer:fine){.sa-rail-btn{display:inline-flex}}
 .sa-film-btn:active,.sa-rail-btn:active{scale:.97}
+[data-watching]>.sa-film{object-fit:contain}
+.sa-film:fullscreen{object-fit:contain}
+[data-parallax-layer=hero][data-watching]{animation:none;top:0}
+@media (max-width:35.99rem){nav[aria-label=Sections]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}nav[aria-label=Sections] ul{width:max-content;padding-right:44px}}
+@media (min-width:35rem) and (max-width:47.99rem){#next-steps [data-motif-lane]{height:18rem}#next-steps [data-motif-lane] svg{width:84%;left:30%}}
 `;
 
 /**
@@ -141,23 +159,88 @@ export function writeStandalone({ clientDir, cssFile, html, head, outFile }) {
  */
 const loadsOf = (html) => html.replace(/<a\b[^>]*>/g, '<a>');
 
-/**
- * The same edition laid out for Claude Artifacts: body content only (the host wraps it in
- * its own document), with media published as files beside the page instead of embedded,
- * so the page itself stays small and the films can stream at higher quality. `swap` maps a
- * media path to a better encode for this output. Returns the files to publish.
- */
 /** Fonts for the shareable edition: served by Google Fonts, the one font host public sharing accepts. */
 const ARTIFACT_FONTS = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap';
 
+/** Two to four plain sentences that tell Claude's search what the page is. Every viewer can read it. */
+const ARTIFACT_SUMMARY = 'The WeAmaze Visionary studio website on one page: services, selected work with films, storyboards, a client website and credits, the way of working, insights and a contact form. Visitors watch six project films, including the six-minute animated satire If Bugs were Men, open each service and article, and write to the studio. It is dark and editorial, with gold line work and large serif headings. Also known as the studio portfolio, showreel or company profile.';
+
+/**
+ * Behaviour only the Artifact edition needs. Caption files cannot be published there, so the
+ * same captions travel in the page and are added to each film's own controls. A page inside
+ * claude.ai often may not open an email app, so the message can also be copied; nothing here
+ * ever claims that a message was sent.
+ */
+const ARTIFACT_SCRIPT = `(function(){
+  var d=document,data=d.getElementById('sa-captions'),all=data?JSON.parse(data.textContent):{};
+  Array.prototype.forEach.call(d.querySelectorAll('video[src]'),function(v){
+    var c=all[v.getAttribute('src').split('/').pop()];
+    if(!c||!v.addTextTrack||!window.VTTCue)return;
+    var t=v.addTextTrack('captions',c.label,'en');
+    c.cues.forEach(function(q){t.addCue(new VTTCue(q[0],q[1],q[2]));});
+    t.mode='disabled';
+  });
+  var f=d.querySelector('form[action^="mailto:"]');
+  if(!f)return;
+  f.elements.body.removeAttribute('maxlength'); // copying has no length limit, so nothing pasted is cut
+  var to=f.getAttribute('action').slice(7),send=f.querySelector('button[type="submit"]');
+  var note=d.createElement('p');note.setAttribute('role','status');note.className='t-small sa-note';
+  var copy=d.createElement('button');copy.type='button';copy.className='sa-copy';copy.textContent='Copy message';
+  send.insertAdjacentElement('afterend',copy);send.parentNode.insertAdjacentElement('afterend',note);
+  copy.addEventListener('click',function(){
+    var text='To: '+to+'\\nSubject: '+f.elements.subject.value+'\\n\\n'+f.elements.body.value;
+    var no=function(){note.textContent='Copying is not allowed here. Select your text and paste it into an email to '+to+'.';};
+    if(!navigator.clipboard||!navigator.clipboard.writeText)return no();
+    navigator.clipboard.writeText(text).then(function(){note.textContent='Copied. Paste it into an email to '+to+'.';},no);
+  });
+  f.addEventListener('submit',function(){note.textContent='If no email opened, choose Copy message and paste it into an email to '+to+'.';});
+})();`;
+
+/**
+ * Keeps what a visitor has typed when a new version is published while the page is open.
+ * Given by the Artifacts publishing guide, to be used exactly as it is.
+ */
+const ARTIFACT_KEEP_TYPED = String.raw`<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>`;
+
+const ARTIFACT_CSS = `
+.sa-copy{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;font-weight:500;color:var(--color-ivory);border:1px solid color-mix(in srgb,var(--color-ivory) 45%,transparent)}
+.sa-copy:active{scale:.985}
+.sa-note:empty{display:none}
+`;
+
+/** WebVTT to [start, end, text], in seconds. The site's caption files use no cue settings. */
+export function readCues(vtt) {
+  const time = (s) => s.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  return vtt.replace(/\r/g, '').split(/\n{2,}/).flatMap((block) => {
+    const m = /^(?:[^\n]*\n)?([\d:.]+) --> ([\d:.]+)[^\n]*\n([\s\S]+)$/.exec(block.trim());
+    return m ? [[time(m[1]), time(m[2]), m[3].trim()]] : [];
+  });
+}
+
+/**
+ * The same edition laid out for Claude Artifacts: a light page with its media published as
+ * files beside it instead of embedded, so the films can stream at higher quality. `swap` maps
+ * a media path to a better encode for this output. Returns the files to publish.
+ */
 export function writeArtifact({ clientDir, cssFile, html, outDir, swap = {} }) {
   // Public sharing accepts only image, video and audio files (JPEG, PNG, GIF, WebP, MP4,
   // WebM, MP3, WAV), so this edition embeds no fonts and no caption files: fonts load from
-  // Google Fonts under the same family names, and caption and description tracks are left
-  // out. Each film's script and shot-by-shot description are already on the page as text.
-  const css = readFileSync(join(clientDir, cssFile), 'utf8').replace(/@font-face\s*\{[^}]*\}/g, '') + EXTRA_CSS;
+  // Google Fonts under the same family names, and captions are carried in the page itself.
+  // Description tracks are left out: each film's shots are already described on the page.
+  const css = readFileSync(join(clientDir, cssFile), 'utf8').replace(/@font-face\s*\{[^}]*\}/g, '') + EXTRA_CSS + ARTIFACT_CSS;
   const files = new Map();
-  const body = html.replace(/<track\b[^>]*>/g, '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => {
+  const captions = {};
+  for (const [film] of html.matchAll(/<video\b[\s\S]*?<\/video>/g)) {
+    const src = /<video\b[^>]*?\ssrc="([^"]+)"/.exec(film)?.[1];
+    const track = /<track\b[^>]*kind="captions"[^>]*>/.exec(film)?.[0];
+    const cues = track ? readCues(readFileSync(join(clientDir, /src="([^"]+)"/.exec(track)[1]), 'utf8')) : [];
+    if (!src || !cues.length) throw new Error(`Artifact edition: a film has no captions: ${film.slice(0, 120)}`);
+    captions[(swap[src] ?? src).split('/').pop()] = { label: /label="([^"]+)"/.exec(track)?.[1] ?? 'English', cues };
+  }
+  const OFFLINE = 'Offline edition · generated ';
+  if (!html.includes(OFFLINE)) throw new Error('Artifact edition: the footer line it renames has changed');
+  // Shown inside a frame, where most other sites refuse to open: links that leave get their own tab.
+  const body = html.replace(OFFLINE, 'One-page edition · ').replace(/<a href="https:/g, '<a target="_blank" href="https:').replace(/<track\b[^>]*>/g, '').replace(/(src|poster)="(\/(?:images|video|brand)\/[^"]+)"/g, (_, attr, path) => {
     const real = swap[path] ?? path;
     const name = real.split('/').pop();
     files.set(`media/${name}`, join(clientDir, real));
@@ -166,7 +249,28 @@ export function writeArtifact({ clientDir, cssFile, html, outDir, swap = {} }) {
   // The host's reset is unlayered, so it outranks the site's layered CSS: restate the body basics.
   const fix = ':root{color-scheme:dark;--font-sans:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"Geist Mono","Geist Mono Variable",ui-monospace,Menlo,monospace}body{background:var(--color-onyx);color:var(--color-ivory);font-family:var(--font-sans);font-size:16px;line-height:1.5}';
   const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="${ARTIFACT_FONTS}">`;
-  const page = `<title>WeAmaze Visionary</title>\n${fonts}\n<style>${css}</style>\n<style>${fix}</style>\n${body}\n<script>${SCRIPT}</script>\n`;
+  const page = `<!DOCTYPE html>
+<html lang="en-GB" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>WeAmaze Visionary website</title>
+<meta name="claude:search" content="${ARTIFACT_SUMMARY}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
+${fonts}
+<style>${css}</style>
+<style>${fix}</style>
+</head>
+<body>
+${body}
+<script type="application/json" id="sa-captions">${JSON.stringify(captions).replace(/</g, '\\u003c')}</script>
+<script>${SCRIPT}</script>
+<script>${ARTIFACT_SCRIPT}</script>
+${ARTIFACT_KEEP_TYPED}
+</body>
+</html>
+`;
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, 'media'), { recursive: true });
   writeFileSync(join(outDir, 'index.html'), page);

@@ -5,6 +5,7 @@ import { Header } from '@/components/navigation/Header';
 import { Footer } from '@/components/navigation/Footer';
 import { ConsentPanel } from '@/components/overlays/ConsentPanel';
 import { SITE_ENV } from '@/lib/env';
+import { openedOn as notedOpening } from '@/lib/scroll-memory';
 import { Arrival } from './Arrival';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -24,7 +25,7 @@ export function Layout() {
   const location = useLocation();
   const overlay = OVERLAY_ROUTES.has(location.pathname);
   const [announcement, setAnnouncement] = useState('');
-  const [openedOn] = useState({ path: location.pathname, hash: location.hash });
+  const [openedOn] = useState(() => notedOpening() ?? { path: location.pathname, hash: location.hash });
 
   return (
     <>

@@ -1,11 +1,11 @@
 {
   "/": {
-    "date": "2026-11-27",
-    "fingerprint": "a4bf0544186e73c8"
+    "date": "2026-12-31",
+    "fingerprint": "b08900c205c3d739"
   },
   "/work": {
-    "date": "2026-12-30",
-    "fingerprint": "f4197248c865bbed"
+    "date": "2026-12-31",
+    "fingerprint": "51efc58e718d9f33"
   },
   "/services": {
     "date": "2026-11-24",
@@ -44,8 +44,8 @@
     "fingerprint": "e508a649706df8df"
   },
   "/services/websites-digital-experiences": {
-    "date": "2026-11-24",
-    "fingerprint": "6b837733c39a3c01"
+    "date": "2026-12-31",
+    "fingerprint": "db042f2d00ab35b2"
   },
   "/services/apps-digital-products": {
     "date": "2026-11-24",
@@ -60,36 +60,40 @@
     "fingerprint": "41a7ebc52b2ebf9e"
   },
   "/services/brand-strategy-creative-direction": {
-    "date": "2026-11-24",
-    "fingerprint": "3cbad4196707a0c8"
+    "date": "2026-12-31",
+    "fingerprint": "95c5f47ea050bd15"
   },
   "/services/digital-innovation-technology": {
     "date": "2026-11-24",
     "fingerprint": "57ece7ea34ae8912"
   },
+  "/work/paul-mnisi-the-culture-connector": {
+    "date": "2026-12-31",
+    "fingerprint": "f6c4e390de6d8a1b"
+  },
   "/work/digitfms-nothing-moves-unseen": {
-    "date": "2026-12-30",
-    "fingerprint": "174b246c12dc88df"
+    "date": "2026-12-31",
+    "fingerprint": "2e140777d32ab234"
   },
   "/work/miss-rhee-beauty-the-space-of-restoration": {
-    "date": "2026-12-30",
-    "fingerprint": "4e5ca22673ef542a"
+    "date": "2026-12-31",
+    "fingerprint": "d7bcef8b9dd9add8"
   },
   "/work/my-backyard": {
-    "date": "2026-12-30",
-    "fingerprint": "3e1b4b5ea7c75205"
+    "date": "2026-12-31",
+    "fingerprint": "b53a01cc7acb4a91"
   },
   "/work/the-form-of-whats-next": {
-    "date": "2026-12-30",
-    "fingerprint": "220dcf2f2ffbac85"
+    "date": "2026-12-31",
+    "fingerprint": "7ceb8dafcd4f0fe3"
   },
   "/work/a-world-of-her-own": {
-    "date": "2026-12-30",
-    "fingerprint": "46870ab3b35e25ca"
+    "date": "2026-12-31",
+    "fingerprint": "a3b05a62eba2feaf"
   },
   "/work/if-bugs-were-men": {
-    "date": "2026-12-30",
-    "fingerprint": "e4d02974c72cef64"
+    "date": "2026-12-31",
+    "fingerprint": "6c536b668ce5cde6"
   },
   "/insights/what-an-ai-creative-studio-does": {
     "date": "2026-11-24",

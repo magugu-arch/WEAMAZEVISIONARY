@@ -262,6 +262,7 @@ test.describe('Back opens the place that was left', () => {
     const place = await leaveAt(page, 700);
     await page.getByRole('group', { name: /Filter/ }).getByRole('button').nth(1).click();
     await expect(page).toHaveURL(/\/work\?/);
+    await expect(page.locator('main article').first()).not.toContainText('Paul Mnisi'); // filtered out: only cards still on screen can be chosen
     await page.locator('main ul a[href^="/work/"]').first().evaluate((a: HTMLElement) => a.click());
     await expect(page).toHaveURL(/\/work\/[a-z]/);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();

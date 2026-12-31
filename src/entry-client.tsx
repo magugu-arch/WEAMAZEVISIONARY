@@ -10,6 +10,7 @@ import './styles/index.css';
 import { tidyPath } from './app/address';
 import { AppRoutes } from './app/App';
 import { matchRouteDef, preloadPathname } from './app/routes';
+import { noteOpening, openedOn } from './lib/scroll-memory';
 
 const container = document.getElementById('root')!;
 const app = (
@@ -21,10 +22,12 @@ const app = (
 );
 
 // Load the current route's chunk before hydrating so the first client render
-// matches the prerendered HTML exactly (no Suspense fallback, no flash).
-function start() {
-  void preloadPathname(window.location.pathname).finally(() => {
-    if (container.hasChildNodes()) hydrateRoot(container, app);
+// matches the prerendered HTML exactly (no Suspense fallback, no flash). If the visitor has
+// pressed Back meanwhile, the page they went back to is loaded and drawn afresh instead.
+function start(path = window.location.pathname) {
+  void preloadPathname(path).finally(() => {
+    if (window.location.pathname !== path) start();
+    else if (container.hasChildNodes() && path === openedOn()?.path) hydrateRoot(container, app);
     else createRoot(container).render(app);
   });
 }
@@ -38,5 +41,6 @@ if (lower !== tidy && matchRouteDef(lower).path !== '*') {
   window.location.replace(`${lower}${search}${hash}`);
 } else {
   if (tidy !== pathname) window.history.replaceState(window.history.state, '', `${tidy}${search}${hash}`);
+  noteOpening();
   start();
 }

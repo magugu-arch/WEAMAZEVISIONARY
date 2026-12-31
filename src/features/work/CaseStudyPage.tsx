@@ -5,6 +5,7 @@ import { Container, Section } from '@/components/layout/Section';
 import { Gallery } from '@/components/media/Gallery';
 import { ResponsiveImage } from '@/components/media/ResponsiveImage';
 import { AppLink } from '@/components/ui/AppLink';
+import { ButtonLink } from '@/components/ui/Button';
 import { StatusLabel, statusDescription } from '@/components/ui/StatusLabel';
 import { ShareBar } from '@/components/ui/ShareBar';
 import { TextLink } from '@/components/ui/TextLink';
@@ -195,6 +196,7 @@ export default function CaseStudyPage() {
           </div>
           <h1 className="t-display-1 mt-8 max-w-[18ch]">{project.title}</h1>
           <p className="t-body-lg text-2 mt-8 max-w-[58ch]">{project.summary}</p>
+          {project.link ? <div className="mt-10"><ButtonLink to={project.link.url} variant="secondary" icon="external">{project.link.label}</ButtonLink></div> : null}
           <dl className="mt-14 grid gap-6 border-t border-rule pt-8 sm:grid-cols-2 lg:grid-cols-4">
             {project.year ? <div><dt className="t-label text-2">Year</dt><dd className="t-meta mt-2 text-ivory">{project.year}</dd></div> : project.film ? <div><dt className="t-label text-2">Format</dt><dd className="mt-2">{project.film.format}</dd></div> : null}
             <div><dt className="t-label text-2">Sector</dt><dd className="mt-2">{project.sector}</dd></div>

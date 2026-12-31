@@ -13,6 +13,7 @@ import { publicEmail, settings } from '@/content/settings';
 import { studioFilm } from '@/content/film';
 import type { InsightBlock } from '@/content/types';
 import { pad2, withStop } from '@/lib/format';
+import { ON_THIS_PAGE, onePageText, withoutReminder } from './onePageWording';
 
 /**
  * The offline edition: one self-contained HTML document (see scripts/standalone.mjs)
@@ -23,7 +24,8 @@ import { pad2, withStop } from '@/lib/format';
  *  - Everything works with JavaScript off: native <details> accordions, native
  *    scroll-snap galleries (momentum and rubber-banding come from the OS), a
  *    <video> with poster and native controls. Script only adds polish.
- *  - Only in-page anchors. No links to routes that need the server.
+ *  - Only in-page anchors, the studio's own channels and a client's live site. No links to
+ *    routes that need the server.
  *  - Images are single, embedded WebP files with intrinsic sizes and alt text.
  */
 const img = (id: ImageId, w = 768) => {
@@ -42,7 +44,14 @@ function Picture({ id, w, className = '', ratio, eager = false, alt, parallax = 
   );
 }
 function Text({ blocks }: { blocks: InsightBlock[] }) {
-  const strip = (t: string) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  /** Links to what this page holds stay links; any other becomes its plain words. */
+  const strip = (raw: string) =>
+    onePageText(raw).split(/(\[[^\]]+\]\([^)]+\))/).map((part, i) => {
+      const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+      if (!m) return part;
+      const to = ON_THIS_PAGE[m[2]!];
+      return to ? <a key={i} href={to} className="underline decoration-1 underline-offset-4">{m[1]}</a> : m[1];
+    });
   return (
     <div className="prose-wv">
       {blocks.map((b, i) =>
@@ -210,6 +219,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                   <h3 id={`p-${p.slug}`} className="t-display-3 mt-6">{p.title}</h3>
                   <p className="text-2 mt-3 max-w-[60ch]">{p.summary}</p>
                   <p className="t-meta text-2 mt-4">{[p.film ? `Film ${p.film.durationLabel}` : null, p.year, ...p.services.map(serviceName)].filter(Boolean).join(' · ')}</p>
+                  {p.link ? <p className="mt-4"><a href={p.link.url} rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-4">{p.link.label}</a></p> : null}
                   {p.statement ? (
                     <div className="mt-10 border-t border-rule pt-6">
                       <p className="t-label text-2">{p.statement.label}</p>
@@ -307,7 +317,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                       <div className="grid gap-8 pb-6 md:grid-cols-2">
                         <div>
                           <ol role="list" className="space-y-2">{p.film.script.map((l) => <li key={l.start} className="grid grid-cols-[3rem_1fr] gap-3"><span className="t-meta text-2">{Math.floor(l.start / 60)}:{String(Math.floor(l.start % 60)).padStart(2, '0')}</span><span>{l.line}</span></li>)}</ol>
-                          <p className="t-caption text-2 mt-4">{p.film.scriptNote}</p>
+                          <p className="t-caption text-2 mt-4">{withoutReminder(p.film.scriptNote)}</p>
                         </div>
                         <ol role="list" className="space-y-2">{p.film.shots.map((x) => <li key={x.start} className="t-small text-2 grid grid-cols-[3rem_1fr] gap-3"><span className="t-meta">{Math.floor(x.start / 60)}:{String(Math.floor(x.start % 60)).padStart(2, '0')}</span><span><span className="font-medium text-ivory">{withStop(x.title)}</span> {x.description}</span></li>)}</ol>
                       </div>

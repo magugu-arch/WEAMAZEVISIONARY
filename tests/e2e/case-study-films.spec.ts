@@ -147,12 +147,14 @@ for (const path of ['/work', BUGS]) {
   });
 }
 
-test('home and work list lead with the film case studies, with their running time', async ({ page }) => {
+test('home leads with the newest client work, then the film case studies with their running time', async ({ page }) => {
   await page.goto('/');
   const cards = page.locator('#work-title').locator('xpath=ancestor::section').locator('article');
   await expect(cards).toHaveCount(3); // a featured lead and two more, filling the grid
-  await expect(cards.first()).toContainText('DigitFMS');
-  await expect(cards.first()).toContainText('Film 0:30');
+  await expect(cards.first()).toContainText('Paul Mnisi: The Culture Connector');
+  await expect(cards.first()).toContainText('Websites & Digital Experiences');
+  await expect(cards.nth(1)).toContainText('DigitFMS');
+  await expect(cards.nth(1)).toContainText('Film 0:30');
 });
 
 test('offline edition carries every film, their storyboards and scripts', async ({ browser }) => {

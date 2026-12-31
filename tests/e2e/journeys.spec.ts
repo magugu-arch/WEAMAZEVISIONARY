@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 /** Journeys and QA IDs from V11.22. Runs against the production build (node dist/server/node.js). */
 
-const ROUTES = ['/', '/work', '/work/digitfms-nothing-moves-unseen', '/work/miss-rhee-beauty-the-space-of-restoration', '/work/my-backyard', '/work/the-form-of-whats-next', '/work/a-world-of-her-own', '/work/if-bugs-were-men', '/services', '/services/ai-creative-studio', '/services/websites-digital-experiences', '/approach', '/studio', '/insights', '/insights/human-led-ai-how-we-direct-review-and-stay-accountable', '/start-a-project', '/book-a-call', '/contact', '/privacy', '/terms', '/cookies'];
+const ROUTES = ['/', '/work', '/work/paul-mnisi-the-culture-connector', '/work/digitfms-nothing-moves-unseen', '/work/miss-rhee-beauty-the-space-of-restoration', '/work/my-backyard', '/work/the-form-of-whats-next', '/work/a-world-of-her-own', '/work/if-bugs-were-men', '/services', '/services/ai-creative-studio', '/services/websites-digital-experiences', '/approach', '/studio', '/insights', '/insights/human-led-ai-how-we-direct-review-and-stay-accountable', '/start-a-project', '/book-a-call', '/contact', '/privacy', '/terms', '/cookies'];
 
 test.describe('routes and crawlable output (QA-05, QA-15, QA-16)', () => {
   test('every public route returns 200 with one H1, a unique title and crawlable content', async ({ request }) => {
@@ -107,21 +107,25 @@ test.describe('work (QA-06, QA-07)', () => {
     await page.goto('/work');
     const count = page.getByText(/^Showing \d+ of \d+ projects?/);
     // Unfiltered, the short film is the feature above the list, so it is counted but not repeated as a card.
-    await expect(count).toHaveText(/Showing 6 of 6 projects, including the film above/);
-    await expect(page.locator('main article')).toHaveCount(5);
+    await expect(count).toHaveText(/Showing 7 of 7 projects, including the film above/);
+    await expect(page.locator('main article')).toHaveCount(6);
+    await expect(page.locator('main article').first()).toContainText('Paul Mnisi: The Culture Connector');
     await page.getByRole('button', { name: 'Brand Strategy' }).click();
     await expect(page).toHaveURL(/service=brand-strategy-creative-direction/);
-    await expect(count).toHaveText(/^Showing 4 of 6 projects$/); // DigitFMS, Miss Rhee Beauty, The Form of What’s Next, A World of Her Own
+    await expect(count).toHaveText(/^Showing 5 of 7 projects$/); // Paul Mnisi, DigitFMS, Miss Rhee Beauty, The Form of What’s Next, A World of Her Own
     await page.getByRole('button', { name: '3D & Motion' }).click();
     // Wait for the filter to apply before reading the count (the old check could read the previous one).
     await expect(page).toHaveURL(/service=3d-animation-motion-design/);
-    await expect(count).toHaveText(/^Showing 6 of 6 projects$/); // all six, the short film now among the cards
+    await expect(count).toHaveText(/^Showing 6 of 7 projects$/); // every film, the short film now among the cards
     await expect(page.locator('main article')).toHaveCount(6);
+    await page.getByRole('button', { name: 'Digital Experiences' }).click();
+    await expect(page).toHaveURL(/service=websites-digital-experiences/);
+    await expect(count).toHaveText(/^Showing 1 of 7 projects$/); // the first website
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(count).toHaveText(/Showing 6 of 6 projects, including the film above/);
-    // The two client films are labelled Client Work.
+    await expect(count).toHaveText(/Showing 7 of 7 projects, including the film above/);
+    // The website and the two client films are labelled Client Work.
     await page.getByRole('button', { name: /Client Work/ }).click();
-    await expect(count).toHaveText(/^Showing 2 of 6 projects$/);
+    await expect(count).toHaveText(/^Showing 3 of 7 projects$/);
     await expect(page.getByRole('button', { name: /Confidential/ })).toBeDisabled();
   });
 
@@ -277,5 +281,6 @@ test('the foot of every page returns home; on the home page it returns to the to
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
   await top.press('Enter');
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5_000 }).toBe(0);
+  await page.waitForTimeout(400); // and nothing moves the focus afterwards
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('main');
 });

@@ -97,6 +97,8 @@ export type Project = {
   status: ProjectStatus;
   summary: string;
   scope: string;
+  /** Where the finished work can be used, when it is live and public (e.g. a client's website). */
+  link?: { label: string; url: string };
   context: string[];
   challenge: string[];
   insight: string[];

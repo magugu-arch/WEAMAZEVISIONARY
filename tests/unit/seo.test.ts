@@ -6,6 +6,7 @@ import { serviceIndex } from '@/content/serviceIndex';
 import { projects, publishableProjects, publishedProjects } from '@/content/projects';
 import { legalPages } from '@/content/legal';
 import { settings } from '@/content/settings';
+import { images } from '@/content/media.generated';
 
 describe('route metadata', () => {
   it('gives every public route a unique title and description', () => {
@@ -108,6 +109,21 @@ describe('content integrity', () => {
     expect(f.film?.script.at(-1)?.line).toBe('A World of Her Own.');
     // Only what the film and storyboard show: no fragrance notes, no 4K claim for a 1080p film.
     expect(JSON.stringify(f).toLowerCase()).not.toMatch(/\b4k\b|top notes?|heart notes?|base notes?|peach|freesia|vanilla|commissioned by boss/);
+  });
+  it('a client’s website is shown with permission, an honest note and no claims', () => {
+    const p = projects.find((x) => x.slug === 'paul-mnisi-the-culture-connector')!;
+    expect(p.status).toBe('client-work');
+    expect(p.permission).toMatchObject({ publicationApproved: true });
+    expect(p.permission.note).toMatch(/31 December 2026.*agreed/);
+    expect(publishableProjects(projects, 'production')[0]).toBe(p); // it opens the list, and the home page
+    expect(p.link?.url).toBe('https://paulmnisi.com/');
+    expect(p.credits).toEqual([{ role: 'Website strategy, design and build', name: 'WeAmaze Visionary' }, { role: 'Client', name: 'Paul Mnisi' }]);
+    expect(p.outcome).toBeNull();
+    expect(p.note?.text).toMatch(/staged, not real events/); // as Paul’s own site says
+    expect(JSON.stringify(p).toLowerCase()).not.toMatch(/\baward|\broi\b|increase[ds]?|\d+ ?%|listeners reached/);
+    const pictures = [p.heroImage, p.feature!.image, ...p.gallery.map((g) => g.image)];
+    expect(pictures).toHaveLength(8);
+    for (const id of pictures) for (const w of images[id].widths) for (const ext of ['avif', 'webp', 'jpg']) expect(existsSync(`public/images/${id}-${w}.${ext}`), `${id}-${w}.${ext}`).toBe(true);
   });
   it('the short film’s captions and descriptions say exactly what its page says, scene by scene', () => {
     const p = projects.find((x) => x.slug === 'if-bugs-were-men')!;

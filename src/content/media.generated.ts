@@ -375,7 +375,7 @@ export const images = {
   },
   "digitfms-frame-fuel-alert": {
     "id": "digitfms-frame-fuel-alert",
-    "alt": "A fuel display with a red label reading Fuel drop verified.",
+    "alt": "A fuel display with a red label flagging a fuel drop.",
     "width": 1920,
     "height": 1080,
     "widths": [
@@ -1245,6 +1245,152 @@ export const images = {
     "focal": [
       0.5,
       0.5
+    ],
+    "kind": "document"
+  },
+  "mnisi-home": {
+    "id": "mnisi-home",
+    "alt": "The home page of Paul Mnisi’s website: his handwritten signature and the line “Memory with a purpose” beside a portrait of Paul in a green beret, with a band of beadwork down the left edge.",
+    "width": 2560,
+    "height": 1440,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000,
+      2560
+    ],
+    "focal": [
+      0.08,
+      0.3
+    ],
+    "kind": "document"
+  },
+  "mnisi-page-colours": {
+    "id": "mnisi-page-colours",
+    "alt": "Six pages of the website side by side on a phone, each opening in its own colour: Stories in red, Music in orange, About in green, Events in gold, Press in cream and Gallery in near-black.",
+    "width": 2560,
+    "height": 943,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000,
+      2560
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "mnisi-three-doors": {
+    "id": "mnisi-three-doors",
+    "alt": "A section headed “Three doors. Pick yours.” with three glass cards over rows of beads: You grew up with the voice, You’re curious about the culture, and You book talent or build brands.",
+    "width": 2000,
+    "height": 1250,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "mnisi-three-series": {
+    "id": "mnisi-three-series",
+    "alt": "A section headed “Three ways into the story” with three picture cards: The Culture Files, marked Understand; The Origins, marked Remember; and The Next Voice, marked Advance.",
+    "width": 2000,
+    "height": 1250,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000
+    ],
+    "focal": [
+      0.5,
+      0.4
+    ],
+    "kind": "document"
+  },
+  "mnisi-on-air": {
+    "id": "mnisi-on-air",
+    "alt": "The section “Where to hear Paul this week”: a red light on the first card reads On air now, until 18:00, for The Drive Connection, beside cards for Space and Time and House of Sankofa.",
+    "width": 2000,
+    "height": 1250,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "mnisi-culture-files": {
+    "id": "mnisi-culture-files",
+    "alt": "The Culture Files on a red panel, tagged “Pilot in development” and “Working title”, beside a staged scene of Paul in conversation in a room lined with records.",
+    "width": 2000,
+    "height": 1250,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "mnisi-ten-countries": {
+    "id": "mnisi-ten-countries",
+    "alt": "A departures board headed “Ten countries, one sound”, listing a stage in each, from the United Kingdom in 2001 to France in 2007.",
+    "width": 2000,
+    "height": 1250,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000
+    ],
+    "focal": [
+      0.5,
+      0.5
+    ],
+    "kind": "document"
+  },
+  "mnisi-press-bios": {
+    "id": "mnisi-press-bios",
+    "alt": "The press page: a short and a long biography on green, each with its own Copy button.",
+    "width": 2000,
+    "height": 1250,
+    "widths": [
+      480,
+      768,
+      1024,
+      1536,
+      2000
+    ],
+    "focal": [
+      0.5,
+      0.4
     ],
     "kind": "document"
   }

@@ -93,8 +93,9 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- drive exit transition
     setShown(false);
+    if (!dlg.open) return; // never opened, as on every page load: the focus is not the menu's to move
     const t = window.setTimeout(() => {
-      if (dlg.open) dlg.close();
+      dlg.close();
       // Back to the Menu button, or on to the page a link has opened: until the menu has
       // closed, nothing behind it can take the focus.
       const h1 = window.location.pathname !== openedOn.current ? document.querySelector<HTMLElement>('main h1[tabindex]') : null;

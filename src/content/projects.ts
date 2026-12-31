@@ -7,7 +7,12 @@ import type { Project } from './types';
  * permission (B-14). A World of Her Own is a speculative film featuring a named
  * fragrance, labelled Capability Demonstration, published with the brand owner's permission
  * (owner-confirmed 16 Nov 2026, B-27). Studio concepts are internally created, not paid
- * commissions; The Form of What's Next is the studio's own brand film.
+ * commissions; The Form of What's Next is the studio's own brand film. Paul Mnisi's website is
+ * client work, published with his agreement (owner-confirmed 31 Dec 2026).
+ *
+ * The order here is the order on the site: the first entry leads the home page and the first
+ * two are the "More work" of every other case study. The website opens the list, so the first
+ * three show three kinds of work: a site, a commercial and a beauty film.
  *
  * Notes on work that is held back from production sit inside that work's own entry, so they
  * leave with it (scripts/hold-back.ts removes whole entries).
@@ -15,6 +20,76 @@ import type { Project } from './types';
 const governance = { publish: 'published', approval: 'pending', owner: 'Owner / creative director' } as const;
 
 export const projects: Project[] = [
+  {
+    slug: 'paul-mnisi-the-culture-connector',
+    title: 'Paul Mnisi: The Culture Connector',
+    year: 2026,
+    sector: 'Broadcasting, music and culture',
+    services: ['websites-digital-experiences', 'brand-strategy-creative-direction'],
+    status: 'client-work',
+    summary: 'A website for the South African broadcaster, MC and music maker Paul Mnisi. It brings a career in radio, television, print and music into one place, and gives listeners, event organisers and the press each a way in.',
+    scope: 'Website strategy, design and build: ten main pages, booking and partnership forms, and a press kit.',
+    link: { label: 'Visit paulmnisi.com', url: 'https://paulmnisi.com/' },
+    context: [
+      'Paul Mnisi has been on air since 1995. He was part of YFM’s founding on-air team, presented on Channel O and SABC1, edited Ymag, released two albums, and now presents The Drive Connection on Radio 2000. The website had to hold all of it, and leave room for the series he is developing next.',
+    ],
+    challenge: [
+      'One name, many kinds of work, and visitors who come for very different reasons. Some grew up with his voice. Some are curious about the culture. Others need to book a host, propose a partnership or check a fact for an article. A long biography would make every one of them search.',
+    ],
+    insight: [
+      'People do not come to a site like this to study a career. They come with something in mind: a story, a booking, a fact. The site should ask what they came for, then get out of the way.',
+    ],
+    idea: [
+      'The home page puts it in four words: “Three doors. Pick yours.” One door is for people who grew up with the voice, one for people curious about the culture, and one for those who book talent or build brands. Each links straight to its part of the site.',
+    ],
+    execution: [
+      'The look comes from Paul’s own brand board. A band of beadwork hangs down the left of every page, large serif headlines give his words the weight of a magazine cover, and the opening colour changes from page to page. It is one design from phone to desktop, with support for keyboards, screen readers, reduced motion and higher contrast, and it sets no cookies.',
+    ],
+    statement: { label: 'The idea', text: 'Three doors. Pick yours.' },
+    principles: {
+      title: 'Four choices that hold it together',
+      items: [
+        { title: 'One job for each series', text: 'The Origins remembers, The Culture Files helps you understand, and The Next Voice puts new talent forward. You know which one to open.' },
+        { title: 'A light that means something', text: 'The on-air light comes on only during the hours of Paul’s show. At other times it says when he is on next.' },
+        { title: 'Nothing dressed up', text: 'A series still in development says so, a working title is marked as one, and the events page says when no dates are announced.' },
+        { title: 'Quick to act on', text: 'Bookings and partnerships each have their own form. The booking form takes about two minutes, and the press page has biographies ready to copy.' },
+      ],
+    },
+    feature: {
+      image: 'mnisi-page-colours',
+      title: 'Six pages, six opening colours',
+      caption: 'Red for Stories, orange for Music, green for About, gold for Events and cream for Press. The Gallery opens in near-black, so the pictures lead. Shown here on a phone.',
+    },
+    deliverables: ['Website strategy and structure', 'Design for phone, tablet and desktop', 'Ten main pages, from the stories to the press kit', 'Weekly schedule with an on-air light', 'Booking, partnership and contact forms', 'For the press: two biographies, a fact file and portraits'],
+    outcome: null,
+    note: {
+      title: 'About the pictures',
+      text: 'The scenes and guests in the website’s pictures are staged, not real events. The three series are in development: no episodes had been recorded when these screens were captured in December 2026.',
+    },
+    credits: [
+      { role: 'Website strategy, design and build', name: 'WeAmaze Visionary' },
+      { role: 'Client', name: 'Paul Mnisi' },
+    ],
+    heroImage: 'mnisi-home',
+    gallery: [
+      { image: 'mnisi-three-doors', caption: 'Three doors, one for each kind of visitor, on the home page.' },
+      { image: 'mnisi-three-series', caption: 'Three series, each with one job: remember, understand, advance.' },
+      { image: 'mnisi-on-air', caption: 'The week on air, with the red light as it looks while The Drive Connection is on.' },
+      { image: 'mnisi-culture-files', caption: 'The flagship series, labelled for what it is: a pilot in development, under a working title.' },
+      { image: 'mnisi-ten-countries', caption: 'Ten countries, set out as a departures board.' },
+      { image: 'mnisi-press-bios', caption: 'For the press: a short and a long biography, each copied with one press.' },
+    ],
+    permission: {
+      publicationApproved: true,
+      note: 'Client work: the owner confirmed on 31 December 2026 that Paul Mnisi has agreed to it being shown here, and asked for the credit to read WeAmaze Visionary. Every fact about Paul comes from his own website. The note on staged pictures repeats what his site says.',
+    },
+    seo: {
+      title: 'Paul Mnisi: website design case study',
+      description: 'How we designed and built the website of South African broadcaster Paul Mnisi: three doors for three kinds of visitor, and pages that open in colour.',
+      ogImage: 'mnisi-home',
+    },
+    governance,
+  },
   {
     slug: 'digitfms-nothing-moves-unseen',
     title: 'DigitFMS: Nothing moves unseen',
@@ -88,7 +163,7 @@ export const projects: Project[] = [
         { start: 15.0, end: 16.71, title: '24/7 control room', description: 'An operator on a headset follows a red route across a wall of maps.' },
         { start: 16.71, end: 18.38, title: 'Fleet', description: 'A depot at night; a red line leads across the wet yard to a truck.' },
         { start: 18.38, end: 19.58, title: 'Sites. Access.', description: 'A security camera on a warehouse wall watches the perimeter.' },
-        { start: 19.58, end: 21.04, title: 'Fuel intelligence', description: 'A fuel display with a red label: Fuel drop verified.' },
+        { start: 19.58, end: 21.04, title: 'Fuel intelligence', description: 'A fuel display with a red label flagging a fuel drop.' },
         { start: 21.04, end: 22.75, title: 'AI CCTV. Access control.', description: 'At the gate, a red box recognises the truck’s number plate and the barrier lifts.' },
         { start: 22.75, end: 24.96, title: 'Mobile video. Live fleet map.', description: 'A gloved hand holds a phone showing the truck’s live route.' },
         { start: 24.96, end: 27.79, title: 'See more. Control more.', description: 'The truck crosses a bridge towards a city skyline at sunrise.' },

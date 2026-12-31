@@ -177,7 +177,6 @@ export function HeroFilm({ className }: { className?: string }) {
         <button
           type="button"
           onClick={toggle}
-          aria-pressed={!playing}
           aria-label={playing ? 'Pause background film' : 'Play background film'}
           className={cn(
             't-caption inline-flex min-h-11 min-w-[5.75rem] items-center justify-center gap-2 border border-[color-mix(in_srgb,var(--color-ivory)_30%,transparent)] bg-[color-mix(in_srgb,var(--color-onyx)_82%,transparent)] px-3 text-ivory backdrop-blur-sm transition-[border-color,scale] duration-150 hover:border-ivory active:scale-[0.97] active:duration-0',
