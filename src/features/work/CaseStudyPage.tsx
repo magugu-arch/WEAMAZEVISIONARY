@@ -201,7 +201,7 @@ export default function CaseStudyPage() {
             <div>
               <dt className="t-label text-2">Capabilities</dt>
               <dd className="mt-2">
-                <ul role="list">{project.services.map((s) => <li key={s}>{getService(s) ? <AppLink to={`/services/${s}`} className="underline-offset-4 hover:underline">{serviceName(s)}</AppLink> : serviceName(s)}</li>)}</ul>
+                <ul role="list" className="-my-2.5">{project.services.map((s) => <li key={s}>{getService(s) ? <AppLink to={`/services/${s}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{serviceName(s)}</AppLink> : serviceName(s)}</li>)}</ul>
               </dd>
             </div>
             <div><dt className="t-label text-2">Scope</dt><dd className="t-small mt-2">{project.scope}</dd></div>

@@ -22,8 +22,28 @@ describe('Hostinger web hosting address rules', () => {
     expect(rules[folder - 1]).toBe('RewriteCond %{REQUEST_FILENAME}/index.html !-f');
     const stripSlash = rules.findIndex((l) => l === 'RewriteRule ^ /%1 [R=301,L,NE]');
     expect(stripSlash).toBeGreaterThan(folder);
-    expect(slash).toBeLessThan(folder); // the only redirect before it is www to the bare domain
+    expect(slash).toBeLessThan(folder); // before it: www to the bare domain, and index.html to its page
     expect(rules[slash]).toContain('https://%1%{REQUEST_URI}');
+    expect(rules.slice(0, folder).filter((l) => l.includes('R=301'))).toHaveLength(2);
+  });
+
+  it('gives /work/index.html one redirect to /work, and only when a visitor asks for that spelling', () => {
+    const rule = at('index\\.html$ /$1');
+    const [, pattern, to] = rules[rule]!.split(' ');
+    const target = (path: string) => { const m = new RegExp(pattern!).exec(path); return m && to!.replace('$1', m[1] ?? ''); };
+    expect(target('index.html')).toBe('/');
+    expect(target('work/index.html')).toBe('/work');
+    expect(target('services/ai-creative-studio/index.html')).toBe('/services/ai-creative-studio');
+    expect(target('work/my-index.html')).toBeNull();
+    const asked = new RegExp(rules[rule - 1]!.split(' ').slice(2).join(' '));
+    expect(asked.test('GET /work/index.html HTTP/1.1')).toBe(true);
+    expect(asked.test('GET /index.html?utm=1 HTTP/1.1')).toBe(true);
+    expect(asked.test('GET /work HTTP/1.1')).toBe(false); // served from index.html, never redirected
+    expect(asked.test('GET /work?from=/index.html HTTP/1.1')).toBe(false);
+  });
+
+  it('names UTF-8 for text files where Hostinger applies it', () => {
+    expect(template).toMatch(/<FilesMatch "\\\.txt\$">\n\s+Header set Content-Type "text\/plain; charset=utf-8"/);
   });
 
   it('sends the forms to the PHP program before any page rule', () => {

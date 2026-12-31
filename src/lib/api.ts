@@ -30,6 +30,18 @@ export async function apiRequest<T>(path: string, init: { method?: 'GET' | 'POST
   }
 }
 
+/**
+ * How long the visitor has had the form open, in milliseconds. Measured on their own clock at
+ * both ends, so a device whose date or time is wrong can still send.
+ */
+export function timeSpent(startedAt: number): number {
+  const spent = Date.now() - startedAt;
+  return Math.round(spent >= 0 ? spent : performance.now()); // the clock was put back meanwhile
+}
+
+/** For answers typed before the page's code had loaded: the time counts from when the page itself opened. */
+export const pageOpenedAt = () => Date.now() - Math.round(performance.now());
+
 export function newIdempotencyKey(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }

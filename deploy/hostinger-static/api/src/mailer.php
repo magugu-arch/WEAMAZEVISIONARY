@@ -184,6 +184,9 @@ function wv_outbox_add(string $dir, string $reference): void
  */
 function wv_outbox_flush(string $dir, array $cfg, int $limit, string $skipReference = ''): void
 {
+    // One visitor's request at a time, so that two at once can never send the same email twice.
+    $lock = @fopen($dir . '/outbox/.lock', 'c');
+    if ($lock !== false && !flock($lock, LOCK_EX | LOCK_NB, $busy) && $busy) return;
     $now = time();
     foreach ((array) @glob($dir . '/outbox/*.json') as $file) {
         if ($limit <= 0) return;

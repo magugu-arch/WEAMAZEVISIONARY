@@ -6,13 +6,14 @@ import type { EnquiryAccepted, IntentOption } from '@shared/enquiry';
 import { formatDay, formatTime, prettyZone, timeZoneOptions, zoneLabel } from '@shared/timezone';
 import { Container, Section } from '@/components/layout/Section';
 import { Checkbox, ChoiceGroup, ErrorSummary, Honeypot, SelectField, TextArea, TextField } from '@/components/forms/Field';
+import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Alert } from '@/components/ui/Alert';
 import { AppLink } from '@/components/ui/AppLink';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { serviceName } from '@/content/serviceIndex';
 import { track } from '@/lib/analytics';
-import { apiRequest, newIdempotencyKey } from '@/lib/api';
+import { apiRequest, newIdempotencyKey, timeSpent } from '@/lib/api';
 import type { ApiResult } from '@/lib/api';
 import { Icon } from '@/lib/icon';
 import { PageHeader } from '../shared/PageHeader';
@@ -20,17 +21,28 @@ import { downloadIcs, icsFor } from './ics';
 import { MockBanner } from './MockBanner';
 import { detectTimeZone, SlotPicker } from './SlotPicker';
 
+/** The last answer in this visit: coming Back, the page is whole at once and opens at the place it was left. */
+let known: BookingConfig | undefined;
+
 /**
  * Book a call (V10 §14, V11.17). Uses live provider availability; never invents
  * slots and never shows success before the provider confirms. When no provider
  * is connected, it offers a server-accepted call request instead of a fake booking.
  */
 export default function BookingPage() {
-  const [config, setConfig] = useState<{ status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; config: BookingConfig }>({ status: 'loading' });
+  const [config, setConfig] = useState<{ status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; config: BookingConfig }>(known ? { status: 'ready', config: known } : { status: 'loading' });
+  // Trying again leaves the call request form, and whatever is in it, where it is.
+  const [retrying, setRetrying] = useState(false);
   const load = async () => {
-    setConfig({ status: 'loading' });
     const res = await apiRequest<BookingConfig>('/api/booking/config');
-    setConfig(res.ok ? { status: 'ready', config: res.data } : { status: 'error', message: res.message });
+    if (res.ok) known = res.data;
+    if (res.ok || !known) setConfig(res.ok ? { status: 'ready', config: res.data } : { status: 'error', message: res.message });
+    setRetrying(false);
+  };
+  const retry = () => {
+    if (retrying) return;
+    setRetrying(true);
+    void load();
   };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
@@ -48,11 +60,12 @@ export default function BookingPage() {
       <Section spacing="tight" className="pt-0 md:pt-0">
         <Container>
           <div className="max-w-3xl">
+            <NeedsScript />
             {config.status === 'loading' ? (
-              <p className="t-small text-2 flex items-center gap-3" role="status"><Spinner /> Checking scheduling…</p>
+              <p className="t-small text-2 flex items-center gap-3" role="status" data-needs-js><Spinner /> Checking scheduling…</p>
             ) : config.status === 'error' ? (
               <div className="space-y-10">
-                <Alert tone="error" title="Scheduling could not be reached"><p>{config.message}</p><p><button type="button" className="underline underline-offset-4" onClick={() => void load()}>Try again</button>, or send a call request below.</p></Alert>
+                <Alert tone="error" title="Scheduling could not be reached"><p>{config.message}</p><p><button type="button" className="underline underline-offset-4" aria-disabled={retrying} onClick={retry}>{retrying ? 'Trying again…' : 'Try again'}</button>, or send a call request below.</p></Alert>
                 <CallRequestForm />
               </div>
             ) : config.config.mode === 'unavailable' ? (
@@ -205,6 +218,22 @@ function BookingFlow({ config }: { config: BookingConfig }) {
   );
 }
 
+/** Takes the place of the long form, so it is brought into view, below the header, and focused. */
+function CallRequestReceived({ reference, timeZone }: { reference: string; timeZone: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+    box.current?.scrollIntoView({ block: 'center' });
+  }, []);
+  return (
+    <div ref={box} id="call-done" tabIndex={-1} className="outline-none">
+      <Alert tone="success" title="Call request received">
+        <p>Reference <span className="font-mono text-ivory" data-testid="call-reference">{reference}</span>. This is a request, not a booking: we will reply by email with a proposed time in {prettyZone(timeZone)}.</p>
+      </Alert>
+    </div>
+  );
+}
+
 /** Production fallback while no scheduler is connected: a durable, server-accepted request — clearly not a booking. */
 export function CallRequestForm() {
   const [form, setForm] = useState({ name: '', email: '', organisation: '', timeZone: '', windows: [] as string[], topic: '' as '' | IntentOption, notes: '', consent: false });
@@ -225,27 +254,26 @@ export function CallRequestForm() {
     if (!v.success) { setErrors(toFieldErrors(v.error)); requestAnimationFrame(() => document.getElementById('error-summary')?.focus()); return; }
     setErrors({});
     setSubmitting(true);
-    const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: meta.current!.key, startedAt: meta.current!.startedAt, website: hp, source: { route: '/book-a-call' }, payload } });
+    const { key, startedAt } = meta.current!;
+    const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: key, startedAt, elapsed: timeSpent(startedAt), website: hp, source: { route: '/book-a-call' }, payload } });
     setSubmitting(false);
     setResult(res);
-    if (!res.ok && res.kind === 'validation' && res.fieldErrors) setErrors(res.fieldErrors);
+    if (res.ok) return;
+    // An earlier version arrived although its reply was lost: this one goes as a new request.
+    if (res.kind === 'conflict') meta.current = { key: newIdempotencyKey(), startedAt };
+    if (res.kind === 'validation' && res.fieldErrors) { setErrors(res.fieldErrors); requestAnimationFrame(() => document.getElementById('error-summary')?.focus()); }
   };
-  if (result?.ok) {
-    return (
-      <Alert tone="success" title="Call request received">
-        <p>Reference <span className="font-mono text-ivory" data-testid="call-reference">{result.data.reference}</span>. This is a request, not a booking: we will reply by email with a proposed time in {prettyZone(form.timeZone)}.</p>
-      </Alert>
-    );
-  }
+  if (result?.ok) return <CallRequestReceived reference={result.data.reference} timeZone={form.timeZone} />;
+  const conflict = result?.ok === false && result.kind === 'conflict';
   return (
     <form noValidate onSubmit={submit} className="relative space-y-8" aria-label="Call request">
       <Honeypot value={hp} onChange={setHp} />
-      {Object.keys(errors).length ? <ErrorSummary errors={errors} labels={{ name: 'Name', email: 'Email', timeZone: 'Time zone', windows: 'Preferred times', consent: 'Consent' }} /> : null}
+      {Object.keys(errors).length ? <ErrorSummary errors={errors} labels={{ name: 'Name', email: 'Email', organisation: 'Organisation', timeZone: 'Time zone', windows: 'Preferred times', topic: 'Topic', notes: 'Notes', consent: 'Consent' }} /> : null}
       <div className="grid gap-8 md:grid-cols-2">
-        <TextField label="Your name" name="name" required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
-        <TextField label="Email" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
+        <TextField label="Your name" name="name" required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} maxLength={120} />
+        <TextField label="Email" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} maxLength={254} />
       </div>
-      <TextField label="Organisation" name="organisation" autoComplete="organization" value={form.organisation} onChange={(e) => setForm({ ...form, organisation: e.target.value })} />
+      <TextField label="Organisation" name="organisation" autoComplete="organization" value={form.organisation} onChange={(e) => setForm({ ...form, organisation: e.target.value })} error={errors.organisation} maxLength={160} />
       <SelectField label="Your time zone" name="timeZone" required value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })} error={errors.timeZone}>
         {timeZoneOptions(form.timeZone).map((z) => <option key={z} value={z}>{prettyZone(z)}</option>)}
       </SelectField>
@@ -256,8 +284,8 @@ export function CallRequestForm() {
       </SelectField>
       <TextArea label="Anything we should know?" name="notes" rows={4} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={2000} />
       <Checkbox name="consent" checked={form.consent} onChange={(v) => setForm({ ...form, consent: v })} error={errors.consent} label={<>I agree that WeAmaze Visionary may use these details to arrange a call. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
-      {result && !result.ok && result.kind !== 'validation' ? <Alert tone="error" title="Your request has not been sent"><p>{result.message}</p></Alert> : null}
-      <Button type="submit" loading={submitting} loadingLabel="Sending…" icon="arrow">Send call request</Button>
+      {result && !result.ok && result.kind !== 'validation' ? <Alert tone="error" title={conflict ? 'An earlier version was already sent' : 'Your request has not been sent'}><p>{result.message}{conflict ? ' Send it as well if you would like us to have both.' : ''}</p></Alert> : null}
+      <Button type="submit" loading={submitting} loadingLabel="Sending…" icon="arrow">{conflict ? 'Send this version' : 'Send call request'}</Button>
     </form>
   );
 }

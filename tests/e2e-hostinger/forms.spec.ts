@@ -67,6 +67,49 @@ test('book a call: offers the call request form, which is sent and confirmed', a
   expect(problems).toEqual([]);
 });
 
+test('a wrong clock and a lost reply: the visitor can still send, and is told what arrived', async ({ page }) => {
+  await page.addInitScript(() => { const now = Date.now.bind(Date); Date.now = () => now() + 600_000; });
+  await page.goto('/contact');
+  await page.getByLabel('Your name').fill('Unlucky Visitor');
+  await page.getByLabel(/^Email/).fill('unlucky@example.com');
+  await page.getByLabel('Your request').fill('The first version of my message.');
+  await page.getByRole('checkbox', { name: /I agree/ }).check({ force: true });
+  let calls = 0;
+  await page.route('**/api/enquiries', async (route) => {
+    calls += 1;
+    if (calls > 1) return route.continue();
+    await route.fetch(); // stored, but the visitor never hears
+    await route.abort('connectionreset');
+  });
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByText('Your request has not been sent')).toBeVisible();
+  await page.getByLabel('Your request').fill('The second, better version of my message.');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('An earlier version was already sent')).toBeVisible();
+  await page.getByRole('button', { name: 'Send this version' }).click();
+  await expect(page.getByTestId('contact-reference')).toHaveText(/^WV-MSG-\d{4}-[A-Z0-9]{6}$/);
+});
+
+for (const [typed, opened] of [['/index.html', '/'], ['/work/index.html?utm=1', '/work?utm=1'], ['//work', '/work'], ['/work//my-backyard', '/work/my-backyard'], ['/WORK', '/work'], ['/Contact', '/contact']] as const) {
+  test(`${typed} opens ${opened}, without errors`, async ({ page, baseURL }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const origin = new URL(baseURL!).origin;
+    await page.goto(`${origin}${typed}`);
+    await expect(page).toHaveURL(`${origin}${opened}`);
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/does not exist/);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('text files say they are UTF-8; index.html has one redirect to its page', async ({ request }) => {
+  for (const file of ['/llms.txt', '/robots.txt', '/.well-known/security.txt']) expect((await request.head(file)).headers()['content-type'], file).toMatch(/^text\/plain; ?charset=utf-8$/i);
+  const res = await request.get('/services/ai-creative-studio/index.html?a=1', { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers().location).toMatch(/\/services\/ai-creative-studio\?a=1$/);
+  expect((await request.get('/services/ai-creative-studio', { maxRedirects: 0 })).status()).toBe(200);
+});
+
 test('a problem the server finds is shown beside the field, and nothing is lost', async ({ page }) => {
   await page.goto('/contact');
   await page.getByLabel('Your name').fill('Field Visitor');

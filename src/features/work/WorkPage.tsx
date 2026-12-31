@@ -10,6 +10,7 @@ import type { ProjectStatus } from '@/content/types';
 import { track } from '@/lib/analytics';
 import { Icon } from '@/lib/icon';
 import { cn } from '@/lib/cn';
+import { useHydrated } from '@/lib/hooks';
 import { CtaBand } from '../shared/CtaBand';
 import { ProjectCard } from '../shared/ProjectCard';
 import { PageHeader } from '../shared/PageHeader';
@@ -22,8 +23,10 @@ const feature = publishedProjects.find((p) => p.release && p.film);
 /** Work index with keyboard-accessible filters, URL state, announced counts and an empty state (V11.03). */
 export default function WorkPage() {
   const [params, setParams] = useSearchParams();
-  const service = params.get('service');
-  const status = params.get('status') as ProjectStatus | null;
+  // The prerendered page is the full list, so the first render is too; then the address decides.
+  const ready = useHydrated();
+  const service = ready ? params.get('service') : null;
+  const status = ready ? params.get('status') as ProjectStatus | null : null;
   const results = useMemo(
     () => publishedProjects.filter((p) => (!service || p.services.includes(service as never)) && (!status || p.status === status)),
     [service, status],
@@ -34,7 +37,7 @@ export default function WorkPage() {
   const set = (key: 'service' | 'status', value: string | null) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
-    setParams(next, { replace: true, preventScrollReset: true });
+    setParams(next, { replace: true, state: { stay: true } });
     const count = publishedProjects.filter((p) => {
       const sv = key === 'service' ? value : service;
       const st = key === 'status' ? value : status;
@@ -42,7 +45,7 @@ export default function WorkPage() {
     }).length;
     track({ name: 'work_filter_change', props: { filter_type: key, filter_value: value ?? 'all', result_count: count } });
   };
-  const reset = () => setParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
+  const reset = () => setParams(new URLSearchParams(), { replace: true, state: { stay: true } });
   const chip = (active: boolean, disabled = false) =>
     cn('t-small inline-flex min-h-11 items-center gap-2 border px-4 transition-colors', active ? 'border-ivory bg-ivory text-onyx' : 'border-rule-strong hover:border-ivory', disabled && 'cursor-not-allowed opacity-40 hover:border-rule-strong');
 

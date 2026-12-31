@@ -32,11 +32,11 @@ export function Header({ overlay }: { overlay: boolean }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close menus on route change.
+  // Close menus on every move, including a link to the page already open.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync UI with navigation
     setMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.key]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -87,9 +87,11 @@ export function Header({ overlay }: { overlay: boolean }) {
             {primaryNav.map((item) =>
               'hasMenu' in item ? (
                 <li key={item.to} ref={menuWrap} className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setMenuOpen(false); }}>
+                  <noscript><a href="/services" className="t-nav inline-flex min-h-11 items-center px-3">{item.label}</a></noscript>
                   <button
                     ref={menuBtn}
                     type="button"
+                    data-needs-js
                     aria-expanded={menuOpen}
                     aria-controls={panelId}
                     onClick={() => setMenuOpen((o) => !o)}
@@ -108,12 +110,12 @@ export function Header({ overlay }: { overlay: boolean }) {
                       <div className="col-span-3">
                         <p className="t-label text-platinum">Services</p>
                         <p className="t-display-3 mt-4">One studio, eight capabilities.</p>
-                        <AppLink to="/services" className="mt-6 inline-flex min-h-11 items-center border-b border-gold pb-0.5 font-medium">All services</AppLink>
+                        <AppLink to="/services" onClick={() => setMenuOpen(false)} className="mt-6 inline-flex min-h-11 items-center border-b border-gold pb-0.5 font-medium">All services</AppLink>
                       </div>
                       <ul role="list" className="col-span-9 grid grid-cols-2 gap-x-6">
                         {publishedServices.map((s) => (
                           <li key={s.slug} className="border-t border-[color-mix(in_srgb,var(--color-ivory)_12%,transparent)]">
-                            <AppLink to={`/services/${s.slug}`} className="group flex gap-4 py-4">
+                            <AppLink to={`/services/${s.slug}`} onClick={() => setMenuOpen(false)} className="group flex gap-4 py-4">
                               <ServiceIcon slug={s.slug} size={24} className="mt-0.5 text-gold" />
                               <span>
                                 <span className="block font-medium group-hover:underline group-hover:underline-offset-4">{s.name}</span>
@@ -142,8 +144,11 @@ export function Header({ overlay }: { overlay: boolean }) {
           <span className="hidden sm:block">
             <ButtonLink to="/start-a-project" variant="secondary" size="sm" icon="none">Start a Project</ButtonLink>
           </span>
+          {/* Without JavaScript the same links are in the footer. */}
+          <noscript><a href="#site-links" className="t-nav inline-flex min-h-11 items-center px-2 lg:hidden">Menu</a></noscript>
           <button
             type="button"
+            data-needs-js
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
             aria-controls="mobile-menu"

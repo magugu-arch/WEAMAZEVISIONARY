@@ -208,7 +208,7 @@ function wv_validate_project(stdClass $p, array &$errs): array
             if (!is_array($s->deliverables)) {
                 wv_err($errs, 'scope.deliverables', WV_INVALID);
             } else {
-                if (count($s->deliverables) > 60) wv_err($errs, 'scope.deliverables', WV_INVALID);
+                if (count($s->deliverables) > 100) wv_err($errs, 'scope.deliverables', WV_INVALID);
                 foreach (array_values($s->deliverables) as $i => $item) {
                     if (!is_string($item)) {
                         wv_err($errs, "scope.deliverables.{$i}", WV_INVALID);
@@ -288,7 +288,7 @@ function wv_validate_call_request(stdClass $p, array &$errs): array
 
 /**
  * The wrapper every form sends around its answers: a one-off key (so a double tap or a
- * retry is never stored twice), when the form was opened, a hidden field real people leave
+ * retry is never stored twice), when the form was opened and for how long, a hidden field real people leave
  * empty, and which page it came from. Returns null when it cannot be read.
  */
 function wv_validate_envelope($body): ?array
@@ -299,6 +299,12 @@ function wv_validate_envelope($body): ?array
     $started = wv_get($body, 'startedAt');
     if (is_float($started) && floor($started) === $started && $started < 9.0e15) $started = (int) $started;
     if (!is_int($started) || $started <= 0) return null;
+    $elapsed = null;
+    if (wv_has($body, 'elapsed')) {
+        $elapsed = $body->elapsed;
+        if (is_float($elapsed) && floor($elapsed) === $elapsed && $elapsed < 9.0e15) $elapsed = (int) $elapsed;
+        if (!is_int($elapsed) || $elapsed < 0) return null;
+    }
     $website = '';
     if (wv_has($body, 'website')) {
         $website = $body->website;
@@ -325,5 +331,5 @@ function wv_validate_envelope($body): ?array
     }
     // The answers must be there (they may be null, which is then an unknown kind of enquiry).
     if (!wv_has($body, 'payload')) return null;
-    return ['idempotencyKey' => $key, 'startedAt' => $started, 'website' => $website, 'source' => $source, 'payload' => $body->payload];
+    return ['idempotencyKey' => $key, 'startedAt' => $started, 'elapsed' => $elapsed, 'website' => $website, 'source' => $source, 'payload' => $body->payload];
 }

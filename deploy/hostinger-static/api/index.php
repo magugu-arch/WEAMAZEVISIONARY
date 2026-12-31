@@ -97,7 +97,12 @@ function wv_route(array $cfg): void
     // Online scheduling needs a provider that is not connected; the page then offers the
     // call request form instead, exactly as on the Node.js host.
     if ($path === '/api/booking/config') {
-        wv_json(200, ['mode' => 'unavailable', 'provider' => 'none', 'meetingTypes' => []]);
+        // Asked for on every visit to Book a call, so a studio email that failed to send is
+        // tried again here too, after the reply, and need not wait for the next enquiry.
+        wv_json(200, ['mode' => 'unavailable', 'provider' => 'none', 'meetingTypes' => []], [], static function () use ($cfg): void {
+            $dir = wv_mail_configured($cfg) ? wv_data_dir($cfg) : null;
+            if ($dir !== null) wv_outbox_flush($dir, $cfg, 1);
+        });
     }
     if (strpos($path, '/api/booking/') === 0) {
         wv_fail(503, 'unavailable', 'Online scheduling is not connected yet.');

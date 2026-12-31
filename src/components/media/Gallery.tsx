@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, Expand, X } from 'lucide-react';
 import type { ImageId } from '@/content/media.generated';
 import { images } from '@/content/media.generated';
+import { useScrollLock } from '@/lib/hooks';
 import { Icon } from '@/lib/icon';
 import { project, rubberband, Spring, VelocityTracker } from '@/lib/spring';
 import { ResponsiveImage } from './ResponsiveImage';
@@ -32,6 +33,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10' }: { 
   const indexRef = useRef(0);
   const width = useRef(0);
   const height = useRef(0);
+  useScrollLock(index !== null);
 
   // Two independent springs: horizontal position of the track, vertical dismiss offset.
   const xSpring = useRef<Spring | null>(null);
@@ -214,11 +216,12 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10' }: { 
               </div>
             </div>
             <div className="wv-container flex items-center justify-between gap-4 py-5">
-              <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0} className="inline-flex min-h-11 items-center gap-2 px-2 disabled:opacity-40">
+              {/* aria-disabled, not disabled: a disabled button drops the focus, and the arrow keys with it. */}
+              <button type="button" onClick={() => goTo(index - 1)} aria-disabled={index === 0} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <Icon as={ArrowLeft} size={20} /> <span className="t-small">Previous</span>
               </button>
               <p className="t-caption text-platinum hidden sm:block">Swipe or use the arrow keys · swipe down to close</p>
-              <button type="button" onClick={() => goTo(index + 1)} disabled={index === items.length - 1} className="inline-flex min-h-11 items-center gap-2 px-2 disabled:opacity-40">
+              <button type="button" onClick={() => goTo(index + 1)} aria-disabled={index === items.length - 1} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <span className="t-small">Next</span> <Icon as={ArrowRight} size={20} />
               </button>
             </div>

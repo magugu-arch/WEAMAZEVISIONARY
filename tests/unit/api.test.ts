@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '@server/api/router';
 import { parseServerEnv } from '@server/lib/env';
 import { sign } from '@server/lib/signature';
+import { projectSteps } from '@shared/enquiry';
+import { publishedServices } from '@/content/services';
 
 let dir: string;
 const base = (extra: Record<string, string> = {}) => parseServerEnv({ NODE_ENV: 'test', LEAD_STORE_DIR: dir, MIN_FORM_SECONDS: '0', RATE_LIMIT_MAX: '50', ...extra });
@@ -90,6 +92,17 @@ describe('POST /api/enquiries', () => {
     const fast = await api.handle(post('/api/enquiries', envelope(project, 'key-dddddddddddddddd', { startedAt: Date.now() })), '1.1.1.1');
     expect(fast.status).toBe(400);
     expect(() => readdirSync(join(dir, 'leads'))).toThrow();
+  });
+
+  it('goes by the time the page measured, so a visitor whose clock is wrong can still send', async () => {
+    const api = createApi(base({ MIN_FORM_SECONDS: '3', RATE_LIMIT_MAX: '20' }));
+    const send = async (key: string, startedAt: number, elapsed?: unknown) => (await api.handle(post('/api/enquiries', envelope(project, key, { startedAt, elapsed })), '1.1.1.1')).status;
+    expect(await send('key-clock-fast-aaaaaa', Date.now() + 600_000, 60_000)).toBe(201);
+    expect(await send('key-clock-slow-aaaaaa', Date.now() - 30 * 24 * 3600_000, 60_000)).toBe(201);
+    expect(await send('key-still-too-fast-aa', Date.now() - 60_000, 900)).toBe(400);
+    expect(await send('key-not-a-number-aaaa', Date.now() - 60_000, 'long')).toBe(400);
+    expect(await send('key-negative-aaaaaaaa', Date.now() - 60_000, -5)).toBe(400);
+    expect(await send('key-page-from-before-', Date.now() - 60_000)).toBe(201);
   });
 
   it('rate-limits per client', async () => {
@@ -211,4 +224,10 @@ describe('hardening', () => {
     const local = await (await api.handle(get('/api/health'), '127.0.0.1')).json();
     expect(local).toHaveProperty('email');
   });
+});
+
+it('accepts a brief with every deliverable the page can offer', () => {
+  const offered = [...new Set(publishedServices.flatMap((s) => s.deliverables.flatMap((g) => g.items)))];
+  expect(offered.length).toBeGreaterThan(60);
+  expect(projectSteps.scope.safeParse({ deliverables: offered }).success).toBe(true);
 });

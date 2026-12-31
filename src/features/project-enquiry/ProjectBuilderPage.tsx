@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { BUDGET_OPTIONS, INTENT_OPTIONS, projectSteps, TIMEFRAMES, toFieldErrors } from '@shared/enquiry';
 import type { EnquiryAccepted, IntentOption, ProjectStepId } from '@shared/enquiry';
 import { isValidTimeZone, prettyZone, timeZoneOptions } from '@shared/timezone';
 import { Container, Section } from '@/components/layout/Section';
 import { Checkbox, ChoiceGroup, ErrorSummary, Honeypot, SelectField, TextArea, TextField } from '@/components/forms/Field';
+import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Alert } from '@/components/ui/Alert';
 import { AppLink } from '@/components/ui/AppLink';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { publishedServices, serviceName } from '@/content/services';
 import { track } from '@/lib/analytics';
-import { apiRequest, newIdempotencyKey } from '@/lib/api';
+import { apiRequest, newIdempotencyKey, pageOpenedAt, timeSpent } from '@/lib/api';
 import type { ApiResult } from '@/lib/api';
+import { useHydrated } from '@/lib/hooks';
 import { Icon } from '@/lib/icon';
 import { cn } from '@/lib/cn';
 import { PageHeader } from '../shared/PageHeader';
@@ -43,13 +45,35 @@ const STEPS: { id: ProjectStepId | 'review'; title: string; short: string }[] = 
 ];
 const LABELS: Record<string, string> = {
   'intent.services': 'Services', 'intent.outcome': 'Outcome', 'context.organisation': 'Organisation', 'context.background': 'Background', 'context.sector': 'Sector', 'context.audience': 'Audience',
-  'scope.channels': 'Channels', 'scope.markets': 'Markets', 'scope.integrations': 'Integrations', 'timing.timeframe': 'Timeframe', 'timing.dependency': 'Dependency',
+  'scope.deliverables': 'Deliverables', 'scope.channels': 'Channels', 'scope.markets': 'Markets', 'scope.integrations': 'Integrations', 'timing.timeframe': 'Timeframe', 'timing.dependency': 'Dependency',
   'contact.name': 'Name', 'contact.email': 'Email', 'contact.role': 'Role', 'contact.country': 'Country', 'contact.timeZone': 'Time zone', 'contact.phone': 'Phone', consent: 'Consent',
 };
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const KEY = 'wv:brief-draft';
 type Stored = { draft: Draft; idempotencyKey: string; startedAt: number };
 
 const INTEGRATION_SERVICES = new Set(['websites-digital-experiences', 'apps-digital-products', 'ai-solutions-automation', 'digital-innovation-technology']);
+const asksIntegrations = (services: IntentOption[]) => services.some((s) => INTEGRATION_SERVICES.has(s));
+const deliverablesFor = (services: IntentOption[]) => [...new Set(services.flatMap((s) => publishedServices.find((x) => x.slug === s)?.deliverables.flatMap((g) => g.items) ?? []))];
+/** Only what the chosen capabilities ask about: answers to questions no longer shown are neither reviewed nor sent. */
+const scopeOf = ({ intent, scope }: Draft): Draft['scope'] => {
+  const offered = new Set(deliverablesFor(intent.services));
+  return { ...scope, deliverables: scope.deliverables.filter((d) => offered.has(d)), integrations: asksIntegrations(intent.services) ? scope.integrations : '' };
+};
+
+const validateStep = (draft: Draft, id: ProjectStepId): Record<string, string> => {
+  const r = projectSteps[id].safeParse(id === 'timing' ? { ...draft.timing, budget: draft.timing.budget || undefined } : draft[id]);
+  if (r.success) return {};
+  return Object.fromEntries(Object.entries(toFieldErrors(r.error)).map(([k, v]) => [`${id}.${k}`, v]));
+};
+/** The first step still to be answered, or the review. */
+const firstOpenStep = (draft: Draft) => {
+  const i = STEPS.findIndex((s) => s.id !== 'review' && Object.keys(validateStep(draft, s.id)).length > 0);
+  return i === -1 ? STEPS.length - 1 : i;
+};
+const deviceZone = () => {
+  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return isValidTimeZone(tz) ? tz : ''; } catch { return ''; }
+};
 
 /**
  * Progressive project brief (V10 §13, V11.16). Answers persist across steps,
@@ -58,47 +82,104 @@ const INTEGRATION_SERVICES = new Set(['websites-digital-experiences', 'apps-digi
  */
 export default function ProjectBuilderPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  // The confirmation belongs to its own entry in the history: a refresh or Back shows it
+  // again, and any link to this page from there opens the brief.
+  const sent = (location.state as { sent?: EnquiryAccepted } | null)?.sent;
+  const accepted = useHydrated() ? sent : undefined;
+  const [sentTo, setSentTo] = useState('');
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [meta, setMeta] = useState<{ idempotencyKey: string; startedAt: number } | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<ApiResult<EnquiryAccepted> | null>(null);
+  const [result, setResult] = useState<Exclude<ApiResult<EnquiryAccepted>, { ok: true }> | null>(null);
   const [honeypot, setHoneypot] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const restored = useRef(false);
+  const mounted = useRef(false);
+  /** What to focus once the step (or the confirmation) now being opened is on screen. */
+  const focusNext = useRef<'heading' | 'errors' | null>(null);
+  const wasSent = useRef(Boolean(sent));
+  /** A brief that has just been sent, and the empty one that follows it. */
+  const justSent = useRef(false);
+  const untouched = useRef<Draft | null>(null);
 
-  const stepId = (params.get('step') as (typeof STEPS)[number]['id'] | null) ?? 'intent';
-  const stepIndex = Math.max(0, STEPS.findIndex((s) => s.id === stepId));
+  // The prerendered page is always the first step, so the first render is too. After that the
+  // address decides, but never past a step that still needs an answer. This is settled once,
+  // on arriving at an address: the step must not change while someone is typing their answer.
+  const asked = Math.max(0, STEPS.findIndex((s) => s.id === params.get('step')));
+  const [view, setView] = useState({ key: '', index: 0 });
+  if (meta && view.key !== location.key) setView({ key: location.key, index: Math.min(asked, firstOpenStep(draft)) });
+  const stepIndex = view.index;
   const step = STEPS[stepIndex]!;
 
   // Restore draft, preselect a service from ?service=, detect time zone.
-  useEffect(() => {
+  useIsoLayoutEffect(() => { // before the page is painted, so no step flashes past
     let stored: Stored | null = null;
     try { stored = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Stored | null; } catch { /* unavailable */ }
-    const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
     const pre = params.get('service');
     const base = stored?.draft ?? EMPTY;
-    const services = pre && (INTENT_OPTIONS as readonly string[]).includes(pre) && !base.intent.services.includes(pre as IntentOption) ? [...base.intent.services, pre as IntentOption] : base.intent.services;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from session storage
-    setDraft({ ...base, intent: { ...base.intent, services }, contact: { ...base.contact, timeZone: base.contact.timeZone || (isValidTimeZone(tz) ? tz : '') } });
-    setMeta(stored ? { idempotencyKey: stored.idempotencyKey, startedAt: stored.startedAt } : { idempotencyKey: newIdempotencyKey(), startedAt: Date.now() });
+    // On a slow connection people start before the page is ready: keep what they have entered.
+    const early = new FormData(formRef.current ?? undefined);
+    // In the order they were chosen: the same brief sent again must be the same to the letter.
+    const chosen = [...new Set<unknown>([...base.intent.services, ...early.getAll('services'), pre])];
+    const services = chosen.filter((o): o is IntentOption => (INTENT_OPTIONS as readonly unknown[]).includes(o));
+    const outcome = String(early.get('outcome') ?? '') || base.intent.outcome;
+    const startedEarly = early.has('services') || Boolean(early.get('outcome'));
+    setDraft({ ...base, intent: { services, outcome }, contact: { ...base.contact, timeZone: base.contact.timeZone || deviceZone() } });
+    setMeta(stored ? { idempotencyKey: stored.idempotencyKey, startedAt: stored.startedAt } : { idempotencyKey: newIdempotencyKey(), startedAt: startedEarly ? pageOpenedAt() : Date.now() });
     restored.current = true;
     if (!stored) track({ name: 'project_builder_start', props: { source_route: document.referrer ? new URL(document.referrer).pathname : 'direct' } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Persist on change (session only; cleared on success).
   useEffect(() => {
-    if (!restored.current || !meta) return;
+    if (!restored.current || !meta || draft === untouched.current) return;
     try { sessionStorage.setItem(KEY, JSON.stringify({ draft, ...meta } satisfies Stored)); } catch { /* storage unavailable */ }
   }, [draft, meta]);
 
-  const goTo = useCallback((id: string, focus = true) => {
+  // The address says which step is open, and ?service= has done its work: without this, a
+  // refresh would bring back a capability the visitor has since unticked.
+  const settled = view.key === location.key && !sent;
+  const tidy = settled && (asked !== stepIndex || params.has('service'));
+  useEffect(() => {
+    if (!tidy) return;
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('service'); if (n.has('step')) n.set('step', step.id); return n; }, { replace: true, state: { stay: true } });
+  }, [tidy, step.id, setParams]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const goTo = useCallback((id: string, errs: Record<string, string> = {}) => {
+    setErrors(errs);
+    focusNext.current = Object.keys(errs).length ? 'errors' : 'heading';
     setParams((p) => { const n = new URLSearchParams(p); n.set('step', id); n.delete('service'); return n; });
-    setErrors({});
-    if (focus) requestAnimationFrame(() => { headingRef.current?.focus(); window.scrollTo({ top: 0 }); });
   }, [setParams]);
+
+  // Once the new step or the confirmation is on screen, also when Back or a link leads there.
+  useEffect(() => {
+    const target = focusNext.current ?? (wasSent.current !== Boolean(sent) ? 'heading' : null);
+    focusNext.current = null;
+    wasSent.current = Boolean(sent);
+    if (target === 'errors') document.getElementById('error-summary')?.focus();
+    else if (target === 'heading') {
+      (document.getElementById('confirmation-title') ?? headingRef.current)?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    }
+    if (justSent.current) {
+      // Behind the confirmation, everything is ready for another brief.
+      justSent.current = false;
+      const empty: Draft = { ...EMPTY, contact: { ...EMPTY.contact, timeZone: deviceZone() } };
+      untouched.current = empty;
+      setDraft(empty);
+      setMeta({ idempotencyKey: newIdempotencyKey(), startedAt: Date.now() });
+      setSubmitting(false);
+    }
+  }, [location.key, sent]);
 
   const patch = <K extends keyof Draft>(k: K, v: Partial<Draft[K]> | Draft[K]) =>
     setDraft((d) => ({ ...d, [k]: typeof v === 'object' && !Array.isArray(v) && v !== null ? { ...(d[k] as object), ...(v as object) } : v }));
@@ -108,16 +189,9 @@ export default function ProjectBuilderPage() {
     requestAnimationFrame(() => summaryRef.current?.querySelector<HTMLElement>('#error-summary')?.focus());
   };
 
-  const validateStep = (id: ProjectStepId): Record<string, string> => {
-    const r = projectSteps[id].safeParse(id === 'timing' ? { ...draft.timing, budget: draft.timing.budget || undefined } : draft[id]);
-    if (r.success) return {};
-    const fe = toFieldErrors(r.error);
-    return Object.fromEntries(Object.entries(fe).map(([k, v]) => [`${id}.${k}`, v]));
-  };
-
   const next = () => {
     if (step.id === 'review') return;
-    const errs = validateStep(step.id);
+    const errs = validateStep(draft, step.id);
     if (Object.keys(errs).length) {
       for (const k of Object.keys(errs)) track({ name: 'project_builder_error', props: { step_id: step.id, field_code: k.split('.').pop() ?? k } });
       return showErrors(errs);
@@ -129,46 +203,48 @@ export default function ProjectBuilderPage() {
   const submit = async () => {
     if (!meta) return;
     for (const s of STEPS.slice(0, -1)) {
-      const errs = validateStep(s.id as ProjectStepId);
-      if (Object.keys(errs).length) { goTo(s.id); return setTimeout(() => showErrors(errs), 50); }
+      const errs = validateStep(draft, s.id as ProjectStepId);
+      if (Object.keys(errs).length) return goTo(s.id, errs);
     }
     if (!draft.consent) return showErrors({ consent: 'Please confirm you agree so we can respond.' });
     setSubmitting(true);
     setResult(null);
     track({ name: 'enquiry_submit_attempt', props: { service_count: draft.intent.services.length, source_route: '/start-a-project' } });
-    const payload = { type: 'project', ...draft, timing: { ...draft.timing, budget: draft.timing.budget || undefined }, consent: draft.consent };
-    const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: meta.idempotencyKey, startedAt: meta.startedAt, website: honeypot, source: { route: '/start-a-project' }, payload } });
-    setSubmitting(false);
-    setResult(res);
+    const payload = { type: 'project', ...draft, context: { ...draft.context, organisation: draft.context.isIndividual ? '' : draft.context.organisation }, scope: scopeOf(draft), timing: { ...draft.timing, budget: draft.timing.budget || undefined }, consent: draft.consent };
+    const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: meta.idempotencyKey, startedAt: meta.startedAt, elapsed: timeSpent(meta.startedAt), website: honeypot, source: { route: '/start-a-project' }, payload } });
     if (res.ok) {
       try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
       track({ name: 'enquiry_received', props: { service_count: draft.intent.services.length, reference_type: 'project' } });
-      requestAnimationFrame(() => { document.getElementById('confirmation-title')?.focus(); window.scrollTo({ top: 0 }); });
+      // Someone who has moved on to another page meanwhile is not brought back.
+      if (!mounted.current || window.location.pathname !== location.pathname) return;
+      // Kept with this page of the visit, so a refresh still shows the confirmation.
+      setSentTo(draft.contact.email);
+      justSent.current = true;
+      focusNext.current = 'heading';
+      setParams({}, { replace: true, state: { sent: res.data } });
+      return;
+    }
+    setSubmitting(false);
+    setResult(res);
+    if (res.kind === 'conflict') {
+      // An earlier version arrived although its reply was lost: this one goes as a new brief.
+      setMeta({ ...meta, idempotencyKey: newIdempotencyKey() });
     } else if (res.kind === 'validation' && res.fieldErrors) {
       const first = STEPS.find((s) => Object.keys(res.fieldErrors!).some((k) => k.startsWith(`${s.id}.`)));
-      if (first && first.id !== 'review') goTo(first.id);
-      setTimeout(() => showErrors(res.fieldErrors!), 50);
+      if (first) goTo(first.id, res.fieldErrors);
+      else showErrors(res.fieldErrors);
     }
   };
 
-  const startOver = () => {
-    try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
-    setDraft(EMPTY);
-    setMeta({ idempotencyKey: newIdempotencyKey(), startedAt: Date.now() });
-    setResult(null);
-    goTo('intent');
-  };
-
-  const deliverableOptions = useMemo(() => {
-    const items = new Set<string>();
-    for (const s of draft.intent.services) publishedServices.find((x) => x.slug === s)?.deliverables.forEach((g) => g.items.forEach((i) => items.add(i)));
-    return [...items].map((i) => ({ value: i, label: i }));
-  }, [draft.intent.services]);
+  const deliverableOptions = useMemo(() => deliverablesFor(draft.intent.services).map((i) => ({ value: i, label: i })), [draft.intent.services]);
   const zones = useMemo(() => timeZoneOptions(draft.contact.timeZone), [draft.contact.timeZone]);
 
-  if (result?.ok) return <Confirmation data={result.data} email={draft.contact.email} onNew={startOver} />;
+  if (accepted) return <Confirmation data={accepted} email={sentTo || 'your email address'} onNew={() => goTo('intent')} />;
+  const conflict = result?.kind === 'conflict';
 
-  const e = (k: string) => errors[k];
+  // Only this step's: the browser's own Back button changes the step without clearing them.
+  const shown = Object.fromEntries(Object.entries(errors).filter(([k]) => (k.includes('.') ? k.startsWith(`${step.id}.`) : step.id === 'review')));
+  const e = (k: string) => shown[k];
   return (
     <>
       <PageHeader eyebrow="Start a Project" title="Tell us what you want to make." intro="Six short steps. You can go back and change any answer, and nothing is sent until you review it. “Not sure yet” is always a good answer." />
@@ -197,10 +273,11 @@ export default function ProjectBuilderPage() {
               </ol>
             </nav>
 
-            <form className="relative lg:col-span-8 lg:col-start-5" noValidate onSubmit={(ev) => { ev.preventDefault(); if (step.id === 'review') void submit(); else next(); }}>
+            <form ref={formRef} className="relative lg:col-span-8 lg:col-start-5" noValidate onSubmit={(ev) => { ev.preventDefault(); if (step.id === 'review') void submit(); else next(); }}>
+              <NeedsScript />
               <Honeypot value={honeypot} onChange={setHoneypot} />
               <h2 ref={headingRef} tabIndex={-1} className="t-display-3 outline-none">{step.title}</h2>
-              <div ref={summaryRef} className="mt-8 empty:hidden">{Object.keys(errors).length ? <ErrorSummary errors={errors} labels={LABELS} /> : null}</div>
+              <div ref={summaryRef} className="mt-8 empty:hidden">{Object.keys(shown).length ? <ErrorSummary errors={shown} labels={LABELS} /> : null}</div>
 
               <div className="mt-8 space-y-10">
                 {step.id === 'intent' ? (
@@ -235,7 +312,7 @@ export default function ProjectBuilderPage() {
                     )}
                     <TextField label="Channels or platforms" name="channels" hint="For example: website, social, investor meetings, iOS and Android." value={draft.scope.channels} onChange={(ev) => patch('scope', { channels: ev.target.value })} maxLength={600} />
                     <TextField label="Markets or countries" name="markets" hint="Where will the work be used?" autoComplete="off" value={draft.scope.markets} onChange={(ev) => patch('scope', { markets: ev.target.value })} maxLength={600} />
-                    {draft.intent.services.some((s) => INTEGRATION_SERVICES.has(s)) ? (
+                    {asksIntegrations(draft.intent.services) ? (
                       <TextArea label="Systems to integrate" name="integrations" hint="For example: CMS, CRM, booking, analytics or internal tools." rows={3} value={draft.scope.integrations} onChange={(ev) => patch('scope', { integrations: ev.target.value })} maxLength={800} />
                     ) : null}
                   </>
@@ -265,14 +342,14 @@ export default function ProjectBuilderPage() {
                   </>
                 ) : null}
 
-                {step.id === 'review' ? <Review draft={draft} onEdit={goTo} consent={draft.consent} onConsent={(v) => patch('consent', v)} consentError={e('consent')} /> : null}
+                {step.id === 'review' ? <Review draft={draft} onEdit={(id) => goTo(id)} consent={draft.consent} onConsent={(v) => patch('consent', v)} consentError={e('consent')} /> : null}
               </div>
 
-              {result && !result.ok && result.kind !== 'validation' ? (
+              {result && result.kind !== 'validation' ? (
                 <div className="mt-10">
-                  <Alert tone="error" title={result.kind === 'rate_limited' ? 'Please wait before sending again' : result.kind === 'conflict' ? 'This brief was already sent' : 'Your brief has not been sent'}>
+                  <Alert tone="error" title={result.kind === 'rate_limited' ? 'Please wait before sending again' : conflict ? 'An earlier version was already sent' : 'Your brief has not been sent'}>
                     <p>{result.message}</p>
-                    {result.kind === 'conflict' ? <p><button type="button" className="underline underline-offset-4" onClick={startOver}>Start a fresh brief</button></p> : <p>Your answers are still here. Nothing has been lost.</p>}
+                    <p>{conflict ? 'Send it as well if you would like us to have both.' : 'Your answers are still here. Nothing has been lost.'}</p>
                   </Alert>
                 </div>
               ) : null}
@@ -285,10 +362,10 @@ export default function ProjectBuilderPage() {
                 ) : <span />}
                 {step.id === 'review' ? (
                   <Button type="submit" loading={submitting} loadingLabel="Sending securely…" icon="arrow" disabled={!meta}>
-                    {result && !result.ok ? 'Try sending again' : 'Send brief'}
+                    {conflict ? 'Send this version' : result ? 'Try sending again' : 'Send brief'}
                   </Button>
                 ) : (
-                  <Button type="submit" icon="arrow">Continue</Button>
+                  <Button type="submit" icon="arrow" disabled={!meta}>Continue</Button>
                 )}
               </div>
             </form>
@@ -302,10 +379,11 @@ export default function ProjectBuilderPage() {
 function Review({ draft, onEdit, consent, onConsent, consentError }: { draft: Draft; onEdit: (id: string) => void; consent: boolean; onConsent: (v: boolean) => void; consentError?: string }) {
   const tf = TIMEFRAMES.find((t) => t.id === draft.timing.timeframe)?.label ?? '—';
   const budget = BUDGET_OPTIONS.find((b) => b.id === draft.timing.budget)?.label ?? 'Not given';
+  const scope = scopeOf(draft);
   const rows: { step: string; title: string; items: [string, string][] }[] = [
     { step: 'intent', title: 'Intent', items: [['Capabilities', draft.intent.services.map((s) => (s === 'help-me-define-it' ? 'Help me define it' : serviceName(s))).join(', ')], ['Success', draft.intent.outcome || '—']] },
     { step: 'context', title: 'Context', items: [['Organisation', draft.context.isIndividual ? 'Individual / founder' : draft.context.organisation], ['Sector', draft.context.sector || '—'], ['Audience', draft.context.audience || '—'], ['Background', draft.context.background]] },
-    { step: 'scope', title: 'Scope', items: [['Deliverables', draft.scope.deliverables.join(', ') || '—'], ['Channels', draft.scope.channels || '—'], ['Markets', draft.scope.markets || '—'], ['Integrations', draft.scope.integrations || '—']] },
+    { step: 'scope', title: 'Scope', items: [['Deliverables', scope.deliverables.join(', ') || '—'], ['Channels', scope.channels || '—'], ['Markets', scope.markets || '—'], ...(asksIntegrations(draft.intent.services) ? [['Integrations', scope.integrations || '—'] as [string, string]] : [])] },
     { step: 'timing', title: 'Timing', items: [['Start', tf], ['Depends on', draft.timing.dependency || '—'], ['Investment', budget]] },
     { step: 'contact', title: 'Contact', items: [['Name', draft.contact.name], ['Email', draft.contact.email], ['Role', draft.contact.role || '—'], ['Country', draft.contact.country || '—'], ['Time zone', prettyZone(draft.contact.timeZone)], ['Phone', draft.contact.phone || '—']] },
   ];

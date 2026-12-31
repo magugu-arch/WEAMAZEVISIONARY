@@ -57,7 +57,7 @@ export const projectSteps = {
       }
     }),
   scope: z.object({
-    deliverables: z.array(str(160)).max(60).default([]),
+    deliverables: z.array(str(160)).max(100).default([]),
     channels: optStr(600),
     markets: optStr(600),
     integrations: optStr(800),
@@ -124,6 +124,7 @@ export type EnquiryKind = EnquiryPayload['type'];
 export const enquiryEnvelopeSchema = z.object({
   idempotencyKey: z.string().regex(/^[A-Za-z0-9-]{16,80}$/, 'Invalid request key.'),
   startedAt: z.number().int().positive(),
+  elapsed: z.number().int().nonnegative().optional(), // milliseconds the form was open, on the visitor's own clock
   website: z.string().max(200).optional().default(''), // honeypot: real people leave it empty
   source: z.object({ route: str(200), utm: z.record(z.string().max(40), z.string().max(120)).optional() }).optional(),
   payload: z.unknown(),

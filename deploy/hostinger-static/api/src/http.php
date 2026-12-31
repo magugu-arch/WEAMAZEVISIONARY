@@ -3,7 +3,7 @@
 if (!defined('WV_API')) { http_response_code(404); exit; }
 
 /** Sends a JSON reply and stops. */
-function wv_json(int $status, array $body, array $headers = []): void
+function wv_json(int $status, array $body, array $headers = [], ?callable $after = null): void
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -11,6 +11,14 @@ function wv_json(int $status, array $body, array $headers = []): void
     header('X-Content-Type-Options: nosniff');
     foreach ($headers as $h) header($h);
     echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    // Work the visitor need not wait for: only where the server can send the reply first.
+    if ($after !== null) {
+        $finish = function_exists('litespeed_finish_request') ? 'litespeed_finish_request' : (function_exists('fastcgi_finish_request') ? 'fastcgi_finish_request' : null);
+        if ($finish !== null) {
+            $finish();
+            $after();
+        }
+    }
     exit;
 }
 

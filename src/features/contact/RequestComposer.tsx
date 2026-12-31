@@ -3,11 +3,13 @@ import { Mail } from 'lucide-react';
 import { CONTACT_TOPICS, CONTACT_TOPIC_LABELS, contactEnquirySchema, toFieldErrors } from '@shared/enquiry';
 import type { ContactTopic, EnquiryAccepted } from '@shared/enquiry';
 import { Checkbox, ChoiceGroup, ErrorSummary, Honeypot, TextArea, TextField } from '@/components/forms/Field';
+import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Alert } from '@/components/ui/Alert';
 import { AppLink } from '@/components/ui/AppLink';
 import { Button } from '@/components/ui/Button';
-import { apiRequest, newIdempotencyKey } from '@/lib/api';
+import { apiRequest, newIdempotencyKey, pageOpenedAt, timeSpent } from '@/lib/api';
 import type { ApiResult } from '@/lib/api';
+import { useHydrated } from '@/lib/hooks';
 import { Icon } from '@/lib/icon';
 import { mailtoHref, requestText } from '@/lib/mailto';
 import type { RequestDraft } from '@/lib/mailto';
@@ -40,16 +42,20 @@ export function RequestComposer({ to }: { to: string }) {
   const [result, setResult] = useState<ApiResult<EnquiryAccepted> | null>(null);
   const [hp, setHp] = useState('');
   const [note, setNote] = useState('');
+  const ready = useHydrated();
+  const formRef = useRef<HTMLFormElement>(null);
   const meta = useRef<{ key: string; startedAt: number } | null>(null);
   const restored = useRef(false);
 
   useEffect(() => {
-    meta.current = { key: newIdempotencyKey(), startedAt: Date.now() };
     let saved: Partial<RequestDraft> | null = null;
     try { saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Partial<RequestDraft> | null; } catch { /* storage unavailable */ }
     const deepLink = new URLSearchParams(window.location.search).get('type') === 'partnership';
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore a draft or deep link after hydration
-    setDraft((d) => ({ ...d, ...(saved ?? {}), ...(deepLink ? { topic: 'partnership' as const } : {}) }));
+    // On a slow connection people start before the page is ready: keep what they have entered.
+    const early = Object.fromEntries([...new FormData(formRef.current ?? undefined)].filter(([k, v]) => k in EMPTY && v !== '' && v !== EMPTY[k as keyof RequestDraft])) as Partial<RequestDraft>;
+    // Answers that were there before are not "too fast", however soon they are sent from here.
+    meta.current = { key: newIdempotencyKey(), startedAt: early.message || saved?.message ? pageOpenedAt() : Date.now() };
+    setDraft((d) => ({ ...d, ...(saved ?? {}), ...(deepLink ? { topic: 'partnership' as const } : {}), ...early }));
     restored.current = true;
   }, []);
   useEffect(() => {
@@ -92,10 +98,16 @@ export function RequestComposer({ to }: { to: string }) {
     }
     setErrors({});
     setSubmitting(true);
-    const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: meta.current!.key, startedAt: meta.current!.startedAt, website: hp, source: { route: '/contact' }, payload: v.data } });
+    const { key, startedAt } = meta.current!;
+    const res = await apiRequest<EnquiryAccepted>('/api/enquiries', { body: { idempotencyKey: key, startedAt, elapsed: timeSpent(startedAt), website: hp, source: { route: '/contact' }, payload: v.data } });
     setSubmitting(false);
     setResult(res);
-    if (!res.ok && res.kind === 'validation' && res.fieldErrors) setErrors(res.fieldErrors);
+    if (!res.ok && res.kind === 'validation' && res.fieldErrors) {
+      setErrors(res.fieldErrors);
+      requestAnimationFrame(() => document.getElementById('error-summary')?.focus());
+    }
+    // An earlier version arrived although its reply was lost: this one goes as a new request.
+    if (!res.ok && res.kind === 'conflict') meta.current = { key: newIdempotencyKey(), startedAt };
     if (res.ok) {
       try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
       requestAnimationFrame(() => document.getElementById('contact-done')?.focus());
@@ -110,6 +122,7 @@ export function RequestComposer({ to }: { to: string }) {
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>('input[name="topic"]')?.focus());
   };
 
+  const conflict = result?.ok === false && result.kind === 'conflict';
   const left = MAX - draft.message.length;
   const mailLink = (label: string) => (
     <a href={mail.href} onClick={() => void onMail()} className="t-small inline-flex min-h-11 items-center gap-2 font-medium underline-offset-4 hover:underline">
@@ -137,7 +150,8 @@ export function RequestComposer({ to }: { to: string }) {
           <Button variant="secondary" icon="none" onClick={reset}>Write another request</Button>
         </div>
       ) : (
-        <form noValidate onSubmit={submit} aria-labelledby="form-title" className="relative space-y-8 px-5 py-8 md:px-8">
+        <form ref={formRef} noValidate onSubmit={submit} aria-labelledby="form-title" className="relative space-y-8 px-5 py-8 md:px-8">
+          <NeedsScript />
           <Honeypot value={hp} onChange={setHp} />
           {Object.keys(errors).length ? <ErrorSummary errors={errors} labels={LABELS} /> : null}
           <ChoiceGroup<ContactTopic>
@@ -166,13 +180,13 @@ export function RequestComposer({ to }: { to: string }) {
           </div>
           <Checkbox name="consent" checked={consent} onChange={setConsent} error={errors.consent} label={<>I agree that WeAmaze Visionary may use these details to respond. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
           {result && !result.ok && result.kind !== 'validation' ? (
-            <Alert tone="error" title="Your request has not been sent">
-              <p>{result.message} What you wrote is still here.</p>
-              <p className="mt-2">{mailLink('Send it from your email app instead')}</p>
+            <Alert tone="error" title={conflict ? 'An earlier version was already sent' : 'Your request has not been sent'}>
+              <p>{result.message} {conflict ? 'Send it as well if you would like us to have both.' : 'What you wrote is still here.'}</p>
+              {conflict ? null : <p className="mt-2">{mailLink('Send it from your email app instead')}</p>}
             </Alert>
           ) : null}
           <div className="flex flex-col gap-4 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <Button type="submit" loading={submitting} loadingLabel="Sending…" icon="arrow">{result && !result.ok ? 'Try again' : 'Send request'}</Button>
+            <Button type="submit" disabled={!ready} loading={submitting} loadingLabel="Sending…" icon="arrow">{conflict ? 'Send this version' : result && !result.ok ? 'Try again' : 'Send request'}</Button>
             {mailLink('Open in your email app')}
           </div>
           {note ? <p className="t-small border-l border-gold pl-4" role="status">{note}</p> : null}

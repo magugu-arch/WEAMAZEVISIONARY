@@ -27,6 +27,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const [shown, setShown] = useState(false);
   const location = useLocation();
   const opener = useRef<Element | null>(null);
+  const openedOn = useRef('');
   useScrollLock(open);
 
   const drag = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; tracker: VelocityTracker } | null>(null);
@@ -85,6 +86,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     if (!dlg) return;
     if (open) {
       opener.current = document.activeElement;
+      openedOn.current = window.location.pathname;
       if (!dlg.open) dlg.showModal();
       const id = requestAnimationFrame(() => setShown(true));
       return () => cancelAnimationFrame(id);
@@ -93,28 +95,32 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     setShown(false);
     const t = window.setTimeout(() => {
       if (dlg.open) dlg.close();
-      (opener.current as HTMLElement | null)?.focus?.();
+      // Back to the Menu button, or on to the page a link has opened: until the menu has
+      // closed, nothing behind it can take the focus.
+      const h1 = window.location.pathname !== openedOn.current ? document.querySelector<HTMLElement>('main h1[tabindex]') : null;
+      if (h1) h1.focus({ preventScroll: true });
+      else (opener.current as HTMLElement | null)?.focus?.();
     }, 380);
     return () => window.clearTimeout(t);
   }, [open]);
 
-  // Selecting a route closes the drawer.
+  // Any move closes the drawer, including a link to the page already open.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [location.key]);
 
   return (
-    // Backdrop click closes; Escape (onCancel) is the keyboard equivalent.
+    // Backdrop click closes, and so does choosing a link, at once; Escape (onCancel) is the keyboard equivalent.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={ref}
       id="mobile-menu"
       aria-label="Menu"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === ref.current) onClose(); }}
+      onClick={(e) => { if (e.target === ref.current || (e.target as Element).closest('a')) onClose(); }}
       onClickCapture={(e) => { if (suppressClick.current) { e.preventDefault(); e.stopPropagation(); suppressClick.current = false; } }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

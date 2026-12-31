@@ -14,6 +14,10 @@ DirectorySlash Off
   # One address for the site, as on the VPS: www.weamazevisionary.com goes to weamazevisionary.com.
   RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
   RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L,NE]
+  # One address for each page: /work/index.html is /work, and /index.html is the home page.
+  # THE_REQUEST is what the visitor asked for, so pages served from index.html below never match.
+  RewriteCond %{THE_REQUEST} \s/[^?\s]*index\.html[?\s]
+  RewriteRule ^(?:(.+)/)?index\.html$ /$1 [R=301,L,NE]
   # The forms: every /api/... address goes to the PHP program (api/.htaccess does the same).
   RewriteRule ^api/index\.php$ - [L]
   RewriteRule ^api(/.*)?$ api/index.php [L]
@@ -34,7 +38,9 @@ DirectorySlash Off
   RewriteRule ^(.+)$ /$1/index.html [L]
 </IfModule>
 
-# Correct types for modern files.
+# Correct types for modern files. AddDefaultCharset is a second way to say a page or text
+# file is UTF-8, for servers that pass over AddCharset (see the text files rule below).
+AddDefaultCharset utf-8
 <IfModule mod_mime.c>
   AddType image/avif .avif
   AddType video/webm .webm
@@ -79,6 +85,12 @@ DirectorySlash Off
   </FilesMatch>
   <FilesMatch "\.(js|mjs|css|woff|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Text files say they are UTF-8 here as well: Hostinger's server does not apply AddCharset,
+  # and without it a browser shows the apostrophes in llms.txt as stray symbols.
+  <FilesMatch "\.txt$">
+    Header set Content-Type "text/plain; charset=utf-8"
   </FilesMatch>
 
   # The offline edition (downloads/weamaze-visionary.html) is one self-contained file. The

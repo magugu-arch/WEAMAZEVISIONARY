@@ -95,13 +95,14 @@ export function createApi(env: ServerEnv = serverEnv(), deps?: { store?: LeadSto
 
     const env_ = enquiryEnvelopeSchema.safeParse(body);
     if (!env_.success) return fail(400, 'rejected', 'The submission could not be read. Please refresh the page and try again.');
-    const { idempotencyKey, startedAt, website, source, payload } = env_.data;
+    const { idempotencyKey, startedAt, elapsed, website, source, payload } = env_.data;
     if (website) {
       log('warn', 'enquiry.honeypot');
       return fail(400, 'rejected', 'We could not accept this submission.');
     }
-    const elapsed = Date.now() - startedAt;
-    if (elapsed < env.MIN_FORM_SECONDS * 1000 || elapsed > 7 * 24 * 3600_000) {
+    // The page reports the time itself: comparing its clock with ours would refuse every
+    // visitor whose device has the wrong date, however often they tried.
+    if ((elapsed ?? Date.now() - startedAt) < env.MIN_FORM_SECONDS * 1000) {
       return fail(400, 'rejected', 'Please take a moment to review your answers, then send again.');
     }
     const schema = schemaFor((payload as { type?: unknown } | null)?.type);
@@ -112,7 +113,7 @@ export function createApi(env: ServerEnv = serverEnv(), deps?: { store?: LeadSto
     const bodyHash = createHash('sha256').update(JSON.stringify(data)).digest('hex');
 
     const replayed = async (ref: string, hash: string): Promise<Response> => {
-      if (hash !== bodyHash) return fail(409, 'conflict', 'This form was already sent with different answers. Refresh the page to send a new enquiry.');
+      if (hash !== bodyHash) return fail(409, 'conflict', 'The studio already has an earlier version of this form. What you have now is different and has not been sent.');
       const lead = await store.get(ref);
       if (!lead) return fail(503, 'unavailable', 'We could not confirm your earlier submission. Please try again.');
       return json(200, { ok: true, reference: ref, receivedAt: lead.receivedAt, pipeline: lead.pipeline, notifications: { receiptEmail: lead.downstream.receiptEmail === 'not-configured' ? 'not-configured' : 'queued', studioEmail: lead.downstream.operatorEmail === 'not-configured' ? 'not-configured' : 'queued' }, replayed: true } satisfies EnquiryAccepted);

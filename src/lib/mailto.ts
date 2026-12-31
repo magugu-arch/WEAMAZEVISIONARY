@@ -20,7 +20,7 @@ export function requestText(d: RequestDraft): string {
   if (d.organisation.trim()) lines.push(`Organisation: ${d.organisation.trim()}`);
   lines.push(`Topic: ${CONTACT_TOPIC_LABELS[d.topic]}`);
   if (d.topic === 'partnership' && d.capability.trim()) lines.push(`Capability needed: ${d.capability.trim()}`);
-  return lines.join('\r\n'); // RFC 6068: line breaks in a mailto body are CRLF
+  return lines.join('\n').replace(/\r\n|\r|\n/g, '\r\n'); // RFC 6068: every line break in a mailto body is CRLF
 }
 
 /** Clipboard prompt used when the request is too long to travel inside a mailto link. */

@@ -7,8 +7,9 @@ import '@fontsource/cormorant-garamond/400.css';
 import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource/cormorant-garamond/500.css';
 import './styles/index.css';
+import { tidyPath } from './app/address';
 import { AppRoutes } from './app/App';
-import { preloadPathname } from './app/routes';
+import { matchRouteDef, preloadPathname } from './app/routes';
 
 const container = document.getElementById('root')!;
 const app = (
@@ -21,7 +22,21 @@ const app = (
 
 // Load the current route's chunk before hydrating so the first client render
 // matches the prerendered HTML exactly (no Suspense fallback, no flash).
-void preloadPathname(window.location.pathname).finally(() => {
-  if (container.hasChildNodes()) hydrateRoot(container, app);
-  else createRoot(container).render(app);
-});
+function start() {
+  void preloadPathname(window.location.pathname).finally(() => {
+    if (container.hasChildNodes()) hydrateRoot(container, app);
+    else createRoot(container).render(app);
+  });
+}
+
+// An address typed another way opens the same page: "/work/index.html" and "//work" are
+// corrected in place, and "/Work", which the server cannot find, is asked for as "/work".
+const { pathname, search, hash } = window.location;
+const tidy = tidyPath(pathname);
+const lower = tidy.toLowerCase();
+if (lower !== tidy && matchRouteDef(lower).path !== '*') {
+  window.location.replace(`${lower}${search}${hash}`);
+} else {
+  if (tidy !== pathname) window.history.replaceState(window.history.state, '', `${tidy}${search}${hash}`);
+  start();
+}

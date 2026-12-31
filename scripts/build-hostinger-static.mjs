@@ -29,6 +29,12 @@ if (!existsSync(join(client, 'index.html')) || build?.siteEnv !== 'production') 
   process.exit(1);
 }
 
+// Page links, the sitemap and sharing images all carry the site's address.
+if (!/^https:\/\/[a-z0-9.-]+$/.test(build.siteUrl ?? '')) {
+  console.error(`The build's web address is "${build.siteUrl ?? ''}". Set PUBLIC_SITE_URL to an https:// address, or leave it out, and build again.`);
+  process.exit(1);
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 // redirects.json and the build manifest are read by the Node.js server and build tools only.

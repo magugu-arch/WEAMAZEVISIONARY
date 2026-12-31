@@ -31,8 +31,10 @@ function wv_enquiries(array $cfg): void
         wv_log($dir, 'warn', 'enquiry.honeypot');
         wv_fail(400, 'rejected', 'We could not accept this submission.');
     }
-    $elapsed = (int) floor(microtime(true) * 1000) - $envelope['startedAt'];
-    if ($elapsed < (int) $cfg['min_form_seconds'] * 1000 || $elapsed > 7 * 24 * 3600 * 1000) {
+    // The page reports the time itself: comparing its clock with ours would refuse every
+    // visitor whose device has the wrong date, however often they tried.
+    $elapsed = $envelope['elapsed'] ?? (int) floor(microtime(true) * 1000) - $envelope['startedAt'];
+    if ($elapsed < (int) $cfg['min_form_seconds'] * 1000) {
         wv_fail(400, 'rejected', 'Please take a moment to review your answers, then send again.');
     }
 
@@ -113,7 +115,7 @@ function wv_enquiries(array $cfg): void
 function wv_replay(string $dir, array $prior, string $bodyHash): void
 {
     if (!hash_equals($prior['bodyHash'], $bodyHash)) {
-        wv_fail(409, 'conflict', 'This form was already sent with different answers. Refresh the page to send a new enquiry.');
+        wv_fail(409, 'conflict', 'The studio already has an earlier version of this form. What you have now is different and has not been sent.');
     }
     $lead = wv_lead_get($dir, $prior['reference']);
     if ($lead === null) wv_fail(503, 'unavailable', 'We could not confirm your earlier submission. Please try again.');

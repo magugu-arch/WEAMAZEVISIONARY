@@ -15,7 +15,7 @@ export function Footer() {
   // Single-line links keep a 40 px target; links that wrap in a narrow column get the same air between them.
   const col = 't-small flex min-h-10 items-center py-2 leading-snug text-platinum hover:text-ivory';
   return (
-    <footer className="surface-dark border-t border-[color-mix(in_srgb,var(--color-ivory)_10%,transparent)]" data-surface="dark">
+    <footer id="site-links" className="surface-dark border-t border-[color-mix(in_srgb,var(--color-ivory)_10%,transparent)]" data-surface="dark">
       <div className="wv-container pb-10 pt-20 md:pt-24">
         <div className="wv-grid gap-y-12">
           <div className="col-span-4 md:col-span-8 lg:col-span-3">

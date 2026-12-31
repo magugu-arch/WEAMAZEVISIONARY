@@ -35,6 +35,13 @@ describe('Contact request box', () => {
     expect(href).not.toContain('+'); // spaces are %20, never a literal plus
   });
 
+  it('sends the visitor’s own line breaks as CRLF too, however the browser stored them', () => {
+    const text = requestText({ ...draft, message: 'We want a film.\nBudget is 1 + 1.\r\nThank you.', topic: 'partnership', capability: 'Motion\nWeb' });
+    expect(text).toContain('We want a film.\r\nBudget is 1 + 1.\r\nThank you.\r\n');
+    expect(text).toContain('Motion\r\nWeb');
+    expect(text.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+  });
+
   it('moves long requests to the clipboard instead of a link some email apps would cut short', () => {
     const long = { ...draft, message: 'A considered brief. '.repeat(150) };
     const { href, truncated } = mailtoHref(TO, long);

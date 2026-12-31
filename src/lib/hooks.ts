@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 function subscribeMedia(query: string) {
   return (cb: () => void) => {
@@ -18,12 +18,15 @@ export function useMediaQuery(query: string, serverValue = false): boolean {
 }
 export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)');
 
-/** True once the component has mounted in the browser (after hydration). */
+const never = () => () => {};
+/**
+ * False in the prerendered page and while React takes it over, then true (at once on pages
+ * opened from a link). For what the prerendered page cannot know, such as ?filters in the
+ * address, and for buttons that must wait: a form sent too early would reload the page and
+ * lose the answers, or put them in the page's address.
+ */
 export function useHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time post-hydration flag
-  useEffect(() => setHydrated(true), []);
-  return hydrated;
+  return useSyncExternalStore(never, () => true, () => false);
 }
 
 /** Locks document scrolling while `active` (drawer, dialog). Compensates scrollbar width. */

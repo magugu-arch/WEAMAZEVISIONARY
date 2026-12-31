@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { Icon } from '@/lib/icon';
 import { cn } from '@/lib/cn';
+import { useHydrated } from '@/lib/hooks';
 
 export type AccordionItem = { id: string; title: string; content: ReactNode };
 
@@ -13,6 +14,7 @@ export type AccordionItem = { id: string; title: string; content: ReactNode };
 export function Accordion({ items, headingLevel = 3, multiple = true, className }: { items: AccordionItem[]; headingLevel?: 2 | 3 | 4; multiple?: boolean; className?: string }) {
   const [open, setOpen] = useState<string[]>([]);
   const base = useId();
+  const ready = useHydrated(); // without JavaScript every answer is open, and must be readable
   const H = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
   const toggle = (id: string) =>
     setOpen((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : multiple ? [...cur, id] : [id]));
@@ -40,9 +42,10 @@ export function Accordion({ items, headingLevel = 3, multiple = true, className 
             <div
               id={panelId}
               role="region"
+              data-disclosure
               aria-labelledby={btnId}
               className={cn('wv-spring grid transition-[grid-template-rows,opacity]', isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}
-              inert={!isOpen}
+              inert={ready && !isOpen}
             >
               <div className="overflow-hidden">
                 <div className="text-2 max-w-[68ch] pb-6 pr-10 leading-relaxed">{item.content}</div>

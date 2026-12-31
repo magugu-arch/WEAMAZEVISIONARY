@@ -63,6 +63,14 @@ const SCRIPT = `(function(){
       rail.parentNode.appendChild(bt);
     });
   });
+  // A plain form writes each space as "+", which email apps show as typed. With script the same
+  // email is opened with its spaces and line breaks intact; without it the form still works.
+  var f=d.querySelector('form[action^="mailto:"]');
+  if(f)f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var q=function(n){return encodeURIComponent(f.elements[n].value.replace(/\\r\\n|\\r|\\n/g,'\\r\\n'));};
+    w.location.href=f.getAttribute('action')+'?subject='+q('subject')+'&body='+q('body');
+  });
   var h=d.querySelector('[data-sa-header]');
   if(h){var on=function(){h.setAttribute('data-scrolled',String(w.scrollY>8));};on();w.addEventListener('scroll',on,{passive:true});}
 })();`;

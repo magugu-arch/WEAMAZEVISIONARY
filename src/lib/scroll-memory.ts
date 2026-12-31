@@ -1,0 +1,48 @@
+/**
+ * Back and Forward return to the place the visitor left, in every browser.
+ *
+ * Browsers restore the position themselves, but often before the page being returned to is
+ * on screen, and the place is lost. Places are kept with this tab's own history (in
+ * history.state), so they also survive a refresh; nothing is stored in the browser.
+ */
+type HistoryState = { key?: string; idx?: number; wvEntry?: string; wvPlaces?: Record<string, number> } | null;
+const KEEP = 50;
+
+let places: Map<string, number> | undefined;
+/** The history entry whose page is on screen. While the next page is on its way it is still the last one. */
+let shown: string | undefined;
+
+const state = () => window.history.state as HistoryState;
+
+/** React Router gives each entry a key; the first has only a number, and a plain #link is given a name below. */
+function currentEntry(): string | undefined {
+  const s = state();
+  return s?.key ?? (s?.idx === undefined ? s?.wvEntry : `entry-${s.idx}`);
+}
+
+/** Call when the page for the current entry is on screen. Returns the place left on it, if known. */
+export function arrive(): number | undefined {
+  places ??= new Map(Object.entries(state()?.wvPlaces ?? {}));
+  if (!currentEntry()) window.history.replaceState({ ...state(), wvEntry: `link-${Date.now()}` }, '');
+  shown = currentEntry();
+  return shown === undefined ? undefined : places.get(shown);
+}
+
+/** Call once that page has been scrolled to where it opens: this is its place until the visitor scrolls. */
+export function settle(): void {
+  if (!shown || !places) return;
+  if (!places.has(shown)) places.set(shown, window.scrollY);
+  window.history.replaceState({ ...state(), wvPlaces: Object.fromEntries([...places].slice(-KEEP)) }, '');
+}
+
+/** Keeps the place on the page being read. */
+export function rememberPlaces(): () => void {
+  const remember = () => {
+    const entry = currentEntry();
+    if (!entry || entry !== shown || !places) return;
+    places.delete(entry); // the page read last goes last, so the oldest are the ones let go
+    places.set(entry, window.scrollY);
+  };
+  window.addEventListener('scroll', remember, { passive: true });
+  return () => window.removeEventListener('scroll', remember);
+}
