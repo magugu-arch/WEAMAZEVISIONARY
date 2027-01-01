@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeArtifact, writeStandalone } from './standalone.mjs';
 import { heldBackWork, scrubOutput } from './hold-back.ts';
 import { pageFingerprint, sitemapDates } from './sitemap-dates.mjs';
+import { findInternalNotes } from './internal-notes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const client = join(root, 'dist/client');
@@ -154,6 +155,9 @@ const art = await writeArtifact({
 if (art.external.length) throw new Error(`Artifact edition references external resources: ${art.external.join(', ')}`);
 console.log(`Artifact edition: dist/artifact · page ${(art.pageBytes / 1024 / 1024).toFixed(2)} MB + ${art.files.length} media files · ${(art.totalBytes / 1024 / 1024).toFixed(1)} MB in all`);
 rmSync(join(root, 'dist/ssr'), { recursive: true, force: true });
+// The studio's internal permission notes never travel with the site, in any kind of build.
+const leaked = findInternalNotes(root, [client, join(root, 'dist/artifact')]);
+if (leaked.length) throw new Error(`Internal permission notes are in the built site:\n  ${leaked.join('\n  ')}`);
 // Production: work not cleared for publication leaves no text, image, film or caption behind (hold-back.ts).
 if (ssr.SITE_ENV === 'production') {
   const held = await heldBackWork(root);

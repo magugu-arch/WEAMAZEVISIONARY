@@ -3,7 +3,8 @@ import { projectSteps } from '@shared/enquiry';
 import { legalPages } from '@/content/legal';
 import { projects, publishableProjects } from '@/content/projects';
 import { services } from '@/content/services';
-import { publicEmail } from '@/content/settings';
+import { collaboration } from '@/content/pages';
+import { copyrightYears, publicEmail, settings } from '@/content/settings';
 import { midSentence } from '@/lib/format';
 import { resolveMeta } from '@/lib/seo';
 
@@ -23,7 +24,20 @@ describe('wording that must stay true', () => {
   });
 
   it('no page promises a choice of times while online scheduling is not connected', () => {
-    expect(resolveMeta('/book-a-call').description).not.toMatch(/times shown/i);
+    // The studio proposes a time by email. "Times are shown" would promise a calendar to pick from.
+    const shown = /times? (is |are )?(always )?shown/i;
+    expect(resolveMeta('/book-a-call').description).not.toMatch(shown);
+    expect(collaboration.intro).not.toMatch(shown); // Home, Studio, Approach and the one-page edition
+    expect(collaboration.localTimeNote).not.toMatch(shown); // under "Your time zone" on the home page
+    expect(settings.workingModel).not.toMatch(shown);
+  });
+
+  it('the footer gives the year of first publication, then the year of the build once that is later', () => {
+    expect(copyrightYears(2026)).toBe('2026');
+    expect(copyrightYears(2027)).toBe('2026–2027');
+    expect(copyrightYears(2031)).toBe('2026–2031');
+    expect(copyrightYears(2025)).toBe('2026'); // a wrong clock on the build machine never puts an earlier year first
+    expect(copyrightYears()).toBe('2026'); // unit tests have no build: the first year alone
   });
 
   const said = (slug: string) => legalPages.find((p) => p.slug === slug)!.body;

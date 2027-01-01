@@ -18,7 +18,7 @@
   JSON-LD is escaped against script injection.
 - **Language and internationalisation.** `lang="en-GB"` and `og:locale=en_GB`. No IP-based or browser-language redirects. **No `hreflang`**, because no translated equivalents exist. No country doorway pages.
 - **Semantics.** One H1 per page (e2e-tested), ordered headings, breadcrumbs on detail pages, descriptive internal links, descriptive image filenames (for example `strategy-session-with-colour-swatches-1024.avif`) and meaningful alt text.
-- **When a page's address changes,** the old one must lead to the new one, or it loses its place in search. On Hostinger web hosting, add one line to `deploy/hostinger-static/htaccess.template`, directly after the `www` rule: `RewriteRule ^old/address/?$ /new/address [R=301,L,NE]`, then build the package again. (`dist/client/redirects.json` is read by the Node.js server only, and every build writes it empty.) No address has changed so far.
+- **When a page's address changes,** the old one must lead to the new one, or it loses its place in search. On Hostinger web hosting, add one line to `deploy/hostinger-static/htaccess.template`, directly after the `www` rule: `RewriteRule ^old/address/?$ /new/address [R=301,L,NE]`, then build the package again, and raise the number of redirect rules that `tests/unit/hostinger-htaccess.test.ts` expects before the folder rule (2 today) by one: that test counts them so that no catch-all redirect can slip in ahead of the rule for folders. (`dist/client/redirects.json` is read by the Node.js server only, and every build writes it empty.) No address has changed so far.
 
 ## AI search and assistants (ChatGPT, Claude, Perplexity, Google AI Overviews)
 Assistants answer from what their search crawlers can read and from what other sites say about the studio. Built so far:
@@ -39,7 +39,7 @@ What the build cannot do on its own (owner actions, in order of impact):
 The eight service pages map one-to-one to the intent clusters (AI video and brand film → AI Creative Studio; pitch deck design → AI Presentations & Pitch Decks; and so on). Home and Studio target "creative technology studio". Rankings are never promised; authority comes from useful content and real proof over time.
 
 ## Going live: Search Console and Bing Webmaster Tools
-1. Done: the site is live at `weamazevisionary.com` from a production build (`PUBLIC_SITE_ENV=production`). `npm run launch-check` lists the content items that still await owner approval.
+1. Done: the site is live at `weamazevisionary.com` from a production build (`PUBLIC_SITE_ENV=production`). `npm run launch-check` lists the content items that still await owner approval, and, under their own heading, the settings of the Node.js server, which the site on Hostinger web hosting does not use.
 2. **Google Search Console:** add a *Domain property* for `weamazevisionary.com` from a business-owned Google account. Verify with the DNS TXT record at the registrar, then submit `https://<host>/sitemap.xml` and inspect Home, one service, one case study and one article.
 3. **Bing Webmaster Tools:** sign in with a business-owned account and import the site from Search Console (or verify by DNS CNAME/TXT), then submit the sitemap.
 4. **Monitor:** coverage, manual actions, Core Web Vitals and structured-data reports, monthly (see the maintenance plan). Keep both accounts in company ownership.

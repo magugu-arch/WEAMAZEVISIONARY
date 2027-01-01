@@ -1,4 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// @ts-expect-error -- plain ES module used by the build (scripts/prerender.mjs)
+import { internalParts } from '../../scripts/internal-notes.mjs';
 import { describe, expect, it } from 'vitest';
 import { llmsTxt, organizationLd, publicRoutes, renderHead, resolveMeta, sitemapRoutes } from '@/lib/seo';
 import { services } from '@/content/services';
@@ -7,6 +9,10 @@ import { projects, publishableProjects, publishedProjects } from '@/content/proj
 import { legalPages } from '@/content/legal';
 import { settings } from '@/content/settings';
 import { images } from '@/content/media.generated';
+import permissionRecord from '../../scripts/permission-notes.json';
+
+/** The studio's internal record of why each piece may be shown. Never part of the website. */
+const permissionNotes: Record<string, string> = permissionRecord.notes;
 
 describe('route metadata', () => {
   it('gives every public route a unique title and description', () => {
@@ -28,6 +34,17 @@ describe('route metadata', () => {
     expect(resolveMeta('/work/nope').status).toBe(404);
     expect(resolveMeta('/insights/nope').status).toBe(404);
     expect(resolveMeta('/random').noindex).toBe(true);
+  });
+
+  it('a page that is not there gives no address as its own', () => {
+    const head = renderHead(resolveMeta('/__not-found__'));
+    expect(head).not.toContain('__not-found__');
+    expect(head).not.toMatch(/rel="canonical"|og:url/);
+    expect(head).toContain('noindex, nofollow');
+    // A real page keeps both.
+    const real = renderHead(resolveMeta('/work'));
+    expect(real).toContain('<link rel="canonical" href="https://weamazevisionary.com/work" />');
+    expect(real).toContain('<meta property="og:url" content="https://weamazevisionary.com/work" />');
   });
 
   it('keeps staging builds noindex', () => {
@@ -82,7 +99,10 @@ describe('content integrity', () => {
     for (const p of projects.filter((x) => x.film)) {
       const f = p.film!;
       // Search engines are told each film's own date, never one date for all of them.
-      expect(f.uploadDate).toMatch(/^2026-\d\d-\d\d$/);
+      // A real calendar day, in any year, and not one that has yet to come.
+      expect(f.uploadDate).toMatch(/^\d{4}-\d\d-\d\d$/);
+      expect(new Date(`${f.uploadDate}T00:00:00Z`).toISOString().slice(0, 10)).toBe(f.uploadDate);
+      expect(f.uploadDate <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), f.uploadDate).toBe(true); // a day's grace for time zones ahead of UTC
       if (publishableProjects(projects, 'production').includes(p)) {
         const video = resolveMeta(`/work/${p.slug}`).jsonLd.find((x) => (x as { '@type'?: string })['@type'] === 'VideoObject') as { uploadDate?: string } | undefined;
         expect(video?.uploadDate, p.slug).toBe(f.uploadDate);
@@ -99,11 +119,23 @@ describe('content integrity', () => {
       expect(JSON.stringify(p).toLowerCase()).not.toMatch(/\baward|\broi\b|increase[ds]? (sales|revenue)|\d+ ?%/);
     }
   });
+  it('keeps one internal permission note for each project, outside everything a browser is sent', () => {
+    expect(Object.keys(permissionNotes).sort()).toEqual(projects.map((p) => p.slug).sort());
+    for (const note of Object.values(permissionNotes)) expect(note.length).toBeGreaterThan(40);
+    // The content the pages are built from carries the yes or no only, and none of the notes' words.
+    const sent = JSON.stringify(projects);
+    for (const p of projects) expect(Object.keys(p.permission).filter((k) => k !== 'publicationApproved' && k !== 'thirdParty'), p.slug).toEqual([]);
+    for (const note of Object.values(permissionNotes)) for (const part of internalParts(note) as string[]) expect(sent, part).not.toContain(part);
+    expect(sent).not.toMatch(/\bB-\d\d\b|still to confirm/i);
+    // Nothing the site is built from reads the record.
+    const reads = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? reads(`${dir}/${e.name}`) : /\.(ts|tsx)$/.test(e.name) && readFileSync(`${dir}/${e.name}`, 'utf8').includes('permission-notes') ? [`${dir}/${e.name}`] : []));
+    expect([...reads('src'), ...reads('shared'), ...reads('server')].filter((f) => f !== 'src/content/types.ts')).toEqual([]);
+  });
   it('a speculative film featuring a named fragrance says what it is, and is published only with the brand owner’s permission', () => {
     const f = projects.find((p) => p.slug === 'a-world-of-her-own')!;
     expect(f.status).toBe('capability-demonstration'); // not a commission
     expect(f.permission).toMatchObject({ publicationApproved: true, thirdParty: true });
-    expect(f.permission.note).toMatch(/16 November 2026.*permission/);
+    expect(permissionNotes['a-world-of-her-own']).toMatch(/16 November 2026.*permission/);
     expect(publishableProjects(projects, 'production')).toContain(f);
     expect(f.note?.text).toMatch(/published with the permission of the brand’s owner\. It was not commissioned by them\./);
     expect(f.feature?.image).toBe('herown-character-board'); // the character board, shown with the storyboard
@@ -116,7 +148,7 @@ describe('content integrity', () => {
     const p = projects.find((x) => x.slug === 'paul-mnisi-the-culture-connector')!;
     expect(p.status).toBe('client-work');
     expect(p.permission).toMatchObject({ publicationApproved: true });
-    expect(p.permission.note).toMatch(/31 December 2026.*agreed/);
+    expect(permissionNotes[p.slug]).toMatch(/31 December 2026.*agreed/);
     // The owner's order: DigitFMS opens the list and the home page, then this website.
     expect(publishableProjects(projects, 'production').slice(0, 3).map((x) => x.slug)).toEqual(['digitfms-nothing-moves-unseen', p.slug, 'miss-rhee-beauty-the-space-of-restoration']);
     expect(p.link?.url).toBe('https://paulmnisi.com/');

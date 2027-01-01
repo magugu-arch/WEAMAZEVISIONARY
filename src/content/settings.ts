@@ -44,8 +44,21 @@ export const settings = {
   budgetRanges: [] as { id: string; label: string }[],
   /** No response-time promise until an SLA is approved (B-18). */
   responseSla: null as string | null,
+  /** The year the site was first published. The footer adds the year of the build when that is later. */
   copyrightYear: 2026,
 } as const;
+
+/** Set by the build (vite.config.ts), the same for the built pages and for the browser. Not set in unit tests. */
+declare const __BUILD_YEAR__: number | undefined;
+
+/**
+ * The years in the footer: "2026", then "2026–2027" from the first build of a later year.
+ * Never read from a visitor's clock: the built page and the browser would disagree at New Year.
+ */
+export function copyrightYears(built: number = typeof __BUILD_YEAR__ === 'number' ? __BUILD_YEAR__ : settings.copyrightYear): string {
+  const first = settings.copyrightYear;
+  return Number.isInteger(built) && built > first ? `${first}–${built}` : String(first);
+}
 
 export function publicEmail(): string | null {
   return settings.contactEmail.verified ? settings.contactEmail.value : null;

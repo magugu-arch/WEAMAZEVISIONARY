@@ -106,7 +106,7 @@ export const projects: Project[] = [
       title: '30-second TVC storyboard',
       caption: 'Fifteen frames, each with its timing, line, sound and camera note. The film follows it shot for shot.',
     },
-    permission: { publicationApproved: true, note: 'Client work supplied by the owner for the Work section. Permission to publish received from DigitFMS (owner confirmation, 12 Nov 2026). Still to confirm: credits, and music and voice-over rights; check the captions against the final mix (B-14, B-24).' },
+    permission: { publicationApproved: true },
     seo: {
       title: 'DigitFMS fleet TVC — client work',
       description: 'A 30-second TVC for DigitFMS that turns six fleet and security services into one journey, with its storyboard and the strategy behind it.',
@@ -173,10 +173,7 @@ export const projects: Project[] = [
       { image: 'mnisi-ten-countries', caption: 'Ten countries, set out as a departures board.' },
       { image: 'mnisi-press-bios', caption: 'For the press: a short and a long biography, each copied with one press.' },
     ],
-    permission: {
-      publicationApproved: true,
-      note: 'Client work: the owner confirmed on 31 December 2026 that Paul Mnisi has agreed to it being shown here, and asked for the credit to read WeAmaze Visionary. Every fact about Paul comes from his own website. The note on staged pictures repeats what his site says.',
-    },
+    permission: { publicationApproved: true },
     seo: {
       title: 'Paul Mnisi: website design case study',
       description: 'How we designed and built the website of South African broadcaster Paul Mnisi: three doors for three kinds of visitor, and pages that open in colour.',
@@ -256,7 +253,7 @@ export const projects: Project[] = [
       title: 'Director’s storyboard',
       caption: 'Eight frames with camera, light, VFX, transition and audio notes, the colour palette, the production standard and the signature effect.',
     },
-    permission: { publicationApproved: true, note: 'Client work supplied by the owner for the Work section. Permission to publish received from Miss Rhee Beauty (owner confirmation, 12 Nov 2026). Still to confirm: credits, and music and voice-over rights; check the captions against the final mix (B-14, B-24).' },
+    permission: { publicationApproved: true },
     seo: {
       title: 'Miss Rhee Beauty hero film — client work',
       description: 'A 20-second hero film for Miss Rhee Beauty built on the promise “Your beauty was never lost”, with its director’s storyboard and the strategy behind it.',
@@ -335,7 +332,7 @@ export const projects: Project[] = [
       title: 'Fifteen-panel storyboard',
       caption: 'One panel per second, each with its timing and action. The film condenses it into ten shots.',
     },
-    permission: { publicationApproved: false, note: 'Supplied by the owner for the Work section with no client named, so labelled Studio Concept. Confirm the studio owns it (or name the client and relabel), the credits, and the music and voice rights; check the captions against the final mix (B-14, B-24).' },
+    permission: { publicationApproved: false },
     seo: {
       title: 'My Backyard — animated short concept',
       description: 'A 15-second felt-textured animated short in which a magnifying glass turns wonder into a scare and back into a laugh, with its storyboard.',
@@ -417,7 +414,7 @@ export const projects: Project[] = [
       title: 'Fifteen-frame storyboard',
       caption: 'Drawn as a 30-second film, two seconds a frame, each with its timing, title and camera move, under three rules: monochrome architectural cinematography, a recurring vertical light, and gold only for the brand reveal.',
     },
-    permission: { publicationApproved: true, note: 'The studio’s own brand film, supplied by the owner on 16 November 2026. No client or other company’s brand appears. Confirm the music and sound rights and check the caption cues against the final mix (B-24).' },
+    permission: { publicationApproved: true },
     seo: {
       title: 'The Form of What’s Next — our brand film',
       description: 'A 60-second black-and-white brand film: a line of light travels from mountains to architecture and becomes the WeAmaze Visionary monogram.',
@@ -523,7 +520,6 @@ export const projects: Project[] = [
     permission: {
       publicationApproved: true,
       thirdParty: true,
-      note: 'A speculative film featuring BOSS The Scent for Her, not commissioned by the brand’s owners. On 16 November 2026 the owner confirmed that permission to publish it has been received from the brand owner (B-27). Keep the written permission on file; check the captions against the final mix (B-24).',
     },
     seo: {
       title: 'A World of Her Own — fragrance concept',
@@ -772,7 +768,6 @@ export const projects: Project[] = [
       // The story it adapts is another writer's and remains in copyright, so it is recorded as third-party work.
       thirdParty: true,
       publicationApproved: true,
-      note: 'The studio’s own short film, supplied by the owner for the Work page with the credits on its film page. The owner confirmed on 30 December 2026 that they have permission from the rights holders of Casey ‘Kid’ Motsisi’s story to adapt it and to show the film on the website.',
     },
     seo: {
       title: 'If Bugs were Men — satirical short film',

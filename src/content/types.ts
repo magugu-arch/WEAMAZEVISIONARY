@@ -129,8 +129,11 @@ export type Project = {
    * `thirdParty`: the page names or shows another company's brand (for example a
    * working concept made for a prospective client). Like unapproved client work, it is
    * shown only in staging previews until that company's written permission is recorded.
+   *
+   * The reasons, and what is still to confirm, are internal: they are kept in
+   * scripts/permission-notes.json, outside everything a browser is sent. Do not add them here.
    */
-  permission: { publicationApproved: boolean; thirdParty?: boolean; note: string };
+  permission: { publicationApproved: boolean; thirdParty?: boolean };
   seo: Seo;
   governance: Governance;
 };

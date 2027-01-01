@@ -31,7 +31,7 @@ The live site is built in **production** mode. Search engines can index it, and 
 
 Today that means the Work section shows **DigitFMS**, **Paul Mnisi’s website**, **Miss Rhee Beauty**, **My Backyard**, ***The Form of What’s Next***, ***A World of Her Own*** and the short film ***If Bugs were Men***.
 
-**To publish a project once you have written permission:** open `src/content/projects.ts`, find the project, change `publicationApproved: false` to `publicationApproved: true` in its `permission` section, then run `fly deploy` again.
+**To publish a project once you have written permission:** work that is held back exists only in the studio's **full project**, not in the public edition on GitHub (the two copies are described in `docs/14_DEPLOY_HOSTINGER.md`, section 8, step 3). In the full project, open `src/content/projects.ts`, find the project and change `publicationApproved: false` to `publicationApproved: true` in its `permission` section. Then run `npm run build:production` once and keep the changed `scripts/sitemap-dates.json` with that change (step 11 says why), and run `fly deploy` from the full project. The public edition does not gain the work by itself: adding it there is a separate piece of work to ask for.
 
 ## Before you start
 
@@ -142,7 +142,13 @@ Check progress (certificates usually appear within minutes of DNS updating):
 fly certs check weamazevisionary.com
 ```
 
-**11. Updating the site later.** Make your changes, then run:
+**11. Updating the site later.** Make your changes. If they alter what a page says, first run this on your own computer and commit the changed `scripts/sitemap-dates.json` with them:
+
+```bash
+npm run build:production
+```
+
+That file records the day each page last changed. Fly builds inside a container and cannot save it, so without this step the sitemap gives every changed page a new date at each deploy. (The command needs macOS, Linux or Windows with WSL.) Then run:
 
 ```bash
 fly deploy
@@ -164,10 +170,10 @@ fly deploy --image registry.fly.io/weamaze-visionary:deployment-XXXXXXXX
 fly ssh console -C "ls -l /data/leads"
 ```
 
-To download one to your computer:
+To download one to your computer (the middle of the name is the year the enquiry arrived):
 
 ```bash
-fly ssh sftp get /data/leads/WV-ENQ-2026-XXXXXX.json
+fly ssh sftp get /data/leads/WV-ENQ-2027-XXXXXX.json
 ```
 
 Fly snapshots volumes daily. To see the snapshots, first find the volume ID:

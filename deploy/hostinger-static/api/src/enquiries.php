@@ -52,6 +52,10 @@ function wv_enquiries(array $cfg): void
 
     $bodyHash = hash('sha256', (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     $mail = wv_mail_configured($cfg);
+    // Two addresses in one setting, a typing slip, or a hosting without mail() stop the emails
+    // while enquiries are still saved. Say so in the log, with the cause.
+    $problem = wv_mail_problem($cfg);
+    if ($problem !== null) wv_log($dir, 'warn', $problem[0], $problem[1]);
     try {
         $prior = wv_idem_find($dir, $envelope['idempotencyKey']);
         if ($prior !== null) wv_replay($dir, $prior, $bodyHash);

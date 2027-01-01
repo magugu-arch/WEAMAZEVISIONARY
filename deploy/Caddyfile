@@ -24,7 +24,7 @@ www.{$SITE_DOMAIN} {
 	# reverse_proxy app:8080 {
 	# 	lb_try_duration 15s
 	# 	lb_try_interval 250ms
-	# 	trusted_proxies static 173.245.48.0/20 ...
+	# 	trusted_proxies 173.245.48.0/20 ...
 	# }
 
 	log {

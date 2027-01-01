@@ -40,6 +40,17 @@ function wv_mail_configured(array $cfg): bool
         && preg_match(WV_EMAIL_RE, (string) ($cfg['mail_from'] ?? '')) === 1;
 }
 
+/**
+ * Why no email can be sent although one is wanted, for the log; null when all is well or the
+ * owner chose "save only" (an empty operator_email). Enquiries are saved in every case.
+ */
+function wv_mail_problem(array $cfg): ?array
+{
+    if ((string) ($cfg['operator_email'] ?? '') === '' || wv_mail_configured($cfg)) return null;
+    if (!function_exists('mail')) return ['email.mail_function_off', ['hint' => 'PHP mail() is switched off on this hosting; the addresses are not the cause']];
+    return ['email.settings_unreadable', ['hint' => 'operator_email and mail_from must each be one email address']];
+}
+
 /** Hands one message to the hosting's mail service. True means accepted for sending, not delivered. */
 function wv_send_mail(array $cfg, string $to, string $subject, string $text, ?string $replyTo): bool
 {

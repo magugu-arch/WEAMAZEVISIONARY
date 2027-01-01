@@ -58,7 +58,9 @@ export function HeroFilm({ className }: { className?: string }) {
     try {
       await v.play();
     } catch {
-      setState('paused'); // autoplay blocked: poster stays, control offers play
+      // Autoplay blocked: the poster stays and the control offers Play. A film that could not be
+      // loaded at all has already said so, and keeps that answer: a Play button would do nothing.
+      setState((s) => (s === 'unavailable' ? s : 'paused'));
     }
   }, []);
 
@@ -74,16 +76,25 @@ export function HeroFilm({ className }: { className?: string }) {
       setState('paused');
       return;
     }
-    let idle: number | undefined;
+    // An idle task and a timer are numbered separately, each from 1. Each is cancelled with its
+    // own call: clearing a timer with an idle task's number stops whichever timer happens to
+    // share it, and that was the phone menu's closing timer.
+    let cancel: (() => void) | undefined;
     const start = () => {
-      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      idle = ric ? ric(() => void attach(true), { timeout: 2500 }) : window.setTimeout(() => void attach(true), 600);
+      const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+      if (w.requestIdleCallback && w.cancelIdleCallback) {
+        const id = w.requestIdleCallback(() => void attach(true), { timeout: 2500 });
+        cancel = () => w.cancelIdleCallback!(id);
+      } else {
+        const id = window.setTimeout(() => void attach(true), 600);
+        cancel = () => window.clearTimeout(id);
+      }
     };
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
     return () => {
       window.removeEventListener('load', start);
-      if (idle !== undefined) window.clearTimeout(idle);
+      cancel?.();
     };
   }, [attach]);
 

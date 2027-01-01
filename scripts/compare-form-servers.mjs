@@ -3,7 +3,9 @@
  * server: node scripts/compare-form-servers.mjs <node-base-url> <php-base-url>
  *
  * Both must run with generous rate limits (RATE_LIMIT_MAX=1000 for Node; rate_limit_max and
- * global_limit_max of 1000 in api/config.local.php for PHP). Each case is sent to both;
+ * global_limit_max of 1000 in api/config.local.php for PHP) and with the SAME minimum fill
+ * time: leave both at 3 seconds (MIN_FORM_SECONDS, min_form_seconds), or one case, the form
+ * sent too fast, is answered differently. Each case is sent to both;
  * the status, error kind, message, field errors and (for accepted forms) the stored
  * answers must match. Exits 1 on any difference.
  */
@@ -48,6 +50,7 @@ const cases = [
   ['consent missing', () => env(set(call(), 'consent', undefined))],
   ['background too short', () => env(set(project(), 'context.background', 'Too short'))],
   ['organisation missing for a company', () => env(set(project(), 'context.organisation', ''))],
+  ['organisation of one emoji for a company (one character, stored as two units)', () => env(set(project(), 'context.organisation', '😀'))],
   ['email without a domain', () => env(set(project(), 'contact.email', 'test@example'))],
   ['email carrying an injected mail header', () => env(set(contact(), 'email', 'a@example.com\r\nBcc: victim@example.org'))],
   ['email with a space', () => env(set(call(), 'email', 'a b@example.com'))],

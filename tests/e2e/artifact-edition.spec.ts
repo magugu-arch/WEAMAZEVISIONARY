@@ -159,10 +159,12 @@ test('a host that refuses the marked address: the first request is let go, and t
     if (name.endsWith('storyboard')) await goTo(frame, name);
     else await frame.locator('video[src*="digitfms-"]').evaluate((v) => v.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect.poll(() => asked[name]).toContain('');
-    await page.clock.runFor(24_000);
+    // Second by second, and no further than the moment the marked address is asked for (see below).
+    for (let s = 0; s < 40 && !asked[name]!.some(Boolean); s++) await page.clock.runFor(1_000);
     await expect.poll(() => asked[name]!.filter(Boolean).length).toBeGreaterThan(0);
-    await page.waitForTimeout(200); // the refusal arrives
-    await page.clock.runFor(2_000);
+    // The refusal arrives and the page waits a second before it asks anew. That second passes in
+    // real time: a jump of the clock could make it no time at all, and the browser would then
+    // still be letting go of the earlier request and join the new one to it.
     await expect.poll(there, { timeout: 10_000 }).not.toBeNull();
   }
 });

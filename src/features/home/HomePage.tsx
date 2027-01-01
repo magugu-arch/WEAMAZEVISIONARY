@@ -255,7 +255,7 @@ function LocalTimeNote() {
   if (!zone) return null;
   return (
     <p className="t-meta text-2 mt-6">
-      Your time zone: <span className="text-ivory">{zone.replace(/_/g, ' ')}</span>. Booking times are shown in it.
+      Your time zone: <span className="text-ivory">{zone.replace(/_/g, ' ')}</span>. {collaboration.localTimeNote}
     </p>
   );
 }

@@ -47,6 +47,10 @@ function wv_config(): array
         $over = require $local;
         if (is_array($over)) $cfg = array_replace($cfg, $over);
     }
+    // A stray space around an address makes it unreadable, and would stop every email without a word.
+    foreach (['operator_email', 'mail_from', 'mail_from_name'] as $key) {
+        if (isset($cfg[$key]) && is_string($cfg[$key])) $cfg[$key] = trim($cfg[$key]);
+    }
     return $cfg;
 }
 

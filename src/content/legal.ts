@@ -7,10 +7,10 @@ import type { InsightBlock } from './types';
  * marked CONFIRM still await the owner's details. `scripts/launch-check.mjs`
  * blocks a production build if `approved` is set back to false.
  *
- * Two sentences were corrected on 31 December 2026, after that approval, to match what the
- * site does, and await the owner's confirmation: in the privacy notice, which requests may
- * reach the studio's inbox; in the cookie notice, the call request draft. Once confirmed,
- * set `lastReviewed` on those two pages to that date.
+ * Two sentences were corrected on 31 December 2026 to match what the site does: in the
+ * privacy notice, which requests may reach the studio's inbox; in the cookie notice, the
+ * call request draft. The owner approved both on 1 January 2027, the date those two pages
+ * now show as `lastReviewed`. The terms are unchanged since the first approval.
  */
 export type LegalPage = { slug: 'privacy' | 'terms' | 'cookies'; title: string; summary: string; approved: boolean; lastReviewed: string | null; body: InsightBlock[] };
 
@@ -22,7 +22,7 @@ export const legalPages: LegalPage[] = [
     title: 'Privacy notice',
     summary: 'What this website collects, why, where it goes and the choices you have.',
     approved: true,
-    lastReviewed: '2026-11-24',
+    lastReviewed: '2027-01-01',
     body: [
       { type: 'h2', id: 'who', text: 'Who we are' },
       { type: 'p', text: `This website is operated by WeAmaze Visionary. Registered entity, address and privacy contact: ${CONFIRM}` },
@@ -55,7 +55,7 @@ export const legalPages: LegalPage[] = [
     title: 'Cookie notice',
     summary: 'This website does not currently use analytics, advertising or tracking cookies.',
     approved: true,
-    lastReviewed: '2026-11-24',
+    lastReviewed: '2027-01-01',
     body: [
       { type: 'h2', id: 'now', text: 'What we use today' },
       { type: 'p', text: 'This website sets no cookies. It stores a small number of strictly necessary preferences in your browser:' },

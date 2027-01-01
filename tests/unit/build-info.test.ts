@@ -20,9 +20,11 @@ describe('build mode defaults', () => {
     expect(env).toEqual({ PUBLIC_SITE_ENV: 'production', PUBLIC_SITE_URL: 'https://weamazevisionary.com' });
   });
   it('treats an empty setting as unset', () => {
-    const env: Record<string, string | undefined> = { PUBLIC_SITE_ENV: '' };
-    applyBuildDefaults(env, { siteEnv: 'production' });
-    expect(env.PUBLIC_SITE_ENV).toBe('production');
+    for (const empty of ['', ' ']) { // a stray space must not turn the live site into a hidden preview
+      const env: Record<string, string | undefined> = { PUBLIC_SITE_ENV: empty };
+      applyBuildDefaults(env, { siteEnv: 'production' });
+      expect(env.PUBLIC_SITE_ENV).toBe('production');
+    }
   });
   it('lets the host setting win, and reports when it differs from the build', () => {
     const env: Record<string, string | undefined> = { PUBLIC_SITE_ENV: 'staging', PUBLIC_SITE_URL: 'https://staging.example.com' };

@@ -4,6 +4,7 @@ import type { AvailableSlot, BookingConfirmation, BookingStatus } from '@shared/
 import { formatDay, formatTime, prettyZone, zoneLabel } from '@shared/timezone';
 import { Container, Section } from '@/components/layout/Section';
 import { Alert } from '@/components/ui/Alert';
+import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { track } from '@/lib/analytics';
@@ -94,7 +95,9 @@ export default function ManageBookingPage() {
       <Section spacing="tight" className="pt-0 md:pt-0">
         <Container>
           <div ref={bodyRef} tabIndex={-1} className="max-w-3xl space-y-8 outline-none">
-            {state.s === 'loading' ? <p className="t-small text-2 flex items-center gap-3" role="status"><Spinner /> Loading your booking…</p> : null}
+            {/* Without JavaScript nothing here can load: say so instead of "Loading" for ever. */}
+            <NeedsScript what="This page" />
+            {state.s === 'loading' ? <p className="t-small text-2 flex items-center gap-3" role="status" data-needs-js><Spinner /> Loading your booking…</p> : null}
             {state.s === 'missing' ? (
               <>
                 <Alert tone="error" title="Booking not found"><p>{state.message}</p></Alert>

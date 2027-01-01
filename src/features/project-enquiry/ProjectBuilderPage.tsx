@@ -325,7 +325,7 @@ export default function ProjectBuilderPage() {
                   <>
                     <ChoiceGroup legend="When would you like to start?" name="timeframe" required options={TIMEFRAMES.map((t) => ({ value: t.id, label: t.label }))} value={draft.timing.timeframe ? [draft.timing.timeframe] : []} onChange={(v) => patch('timing', { timeframe: v[0] ?? '' })} error={e('timing.timeframe')} hint="This helps us plan. It is not a delivery commitment." />
                     <TextField label="Is there a date or event it depends on?" name="dependency" hint="For example: a launch, a board meeting or a funding round." value={draft.timing.dependency} onChange={(ev) => patch('timing', { dependency: ev.target.value })} maxLength={600} />
-                    <ChoiceGroup legend="Investment" name="budget" options={BUDGET_OPTIONS.map((b) => ({ value: b.id, label: b.label }))} value={draft.timing.budget ? [draft.timing.budget] : []} onChange={(v) => patch('timing', { budget: v[0] ?? '' })} hint="Optional. Final scope and cost are always confirmed in a written proposal; nothing here is a quote." />
+                    <ChoiceGroup legend="Investment" name="budget" options={BUDGET_OPTIONS.map((b) => ({ value: b.id, label: b.label }))} value={draft.timing.budget ? [draft.timing.budget] : []} onChange={(v) => patch('timing', { budget: v[0] ?? '' })} hint="Optional. If you have a range in mind, you can tell us when we talk. Final scope and cost are always confirmed in a written proposal; nothing here is a quote." />
                   </>
                 ) : null}
 

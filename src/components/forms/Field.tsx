@@ -172,11 +172,15 @@ export function ErrorSummary({ errors, labels, id = 'error-summary' }: { errors:
   );
 }
 
-/** Visually hidden honeypot. Real visitors never see or fill it. */
+/**
+ * Visually hidden honeypot. Real visitors never see or fill it. The `data-` attributes ask the
+ * common password managers to leave it alone: a value put there for a visitor would have every
+ * send refused, with nothing on the page they could see or clear.
+ */
 export function Honeypot({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-      <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} /></label>
+      <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other" value={value} onChange={(e) => onChange(e.target.value)} /></label>
     </div>
   );
 }

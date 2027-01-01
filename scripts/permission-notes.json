@@ -1,0 +1,12 @@
+{
+  "about": "The studio's own record of why each piece of work may be shown, and what is still to confirm. Internal: no page prints it and it is never part of the website's files (scripts/prerender.mjs stops a build that contains any of it; tests/unit/seo.test.ts keeps one note per project). The yes or no itself is `permission.publicationApproved` in src/content/projects.ts.",
+  "notes": {
+    "digitfms-nothing-moves-unseen": "Client work supplied by the owner for the Work section. Permission to publish received from DigitFMS (owner confirmation, 12 Nov 2026). Still to confirm: credits, and music and voice-over rights; check the captions against the final mix (B-14, B-24).",
+    "paul-mnisi-the-culture-connector": "Client work: the owner confirmed on 31 December 2026 that Paul Mnisi has agreed to it being shown here, and asked for the credit to read WeAmaze Visionary. Every fact about Paul comes from his own website. The note on staged pictures repeats what his site says.",
+    "miss-rhee-beauty-the-space-of-restoration": "Client work supplied by the owner for the Work section. Permission to publish received from Miss Rhee Beauty (owner confirmation, 12 Nov 2026). Still to confirm: credits, and music and voice-over rights; check the captions against the final mix (B-14, B-24).",
+    "my-backyard": "Supplied by the owner for the Work section with no client named, so labelled Studio Concept. Confirm the studio owns it (or name the client and relabel), the credits, and the music and voice rights; check the captions against the final mix (B-14, B-24).",
+    "the-form-of-whats-next": "The studio’s own brand film, supplied by the owner on 16 November 2026. No client or other company’s brand appears. Confirm the music and sound rights and check the caption cues against the final mix (B-24).",
+    "a-world-of-her-own": "A speculative film featuring BOSS The Scent for Her, not commissioned by the brand’s owners. On 16 November 2026 the owner confirmed that permission to publish it has been received from the brand owner (B-27). Keep the written permission on file; check the captions against the final mix (B-24).",
+    "if-bugs-were-men": "The studio’s own short film, supplied by the owner for the Work page with the credits on its film page. The owner confirmed on 30 December 2026 that they have permission from the rights holders of Casey ‘Kid’ Motsisi’s story to adapt it and to show the film on the website."
+  }
+}

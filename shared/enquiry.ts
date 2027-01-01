@@ -52,7 +52,9 @@ export const projectSteps = {
       background: str(4000).min(20, 'Tell us a little more about the project (at least 20 characters).'),
     })
     .superRefine((v, ctx) => {
-      if (!v.isIndividual && v.organisation.length < 2) {
+      // Counted in characters as a person sees them, as the PHP handler counts (validate.php
+      // wv_len): one emoji or one rare Chinese character is one, not two.
+      if (!v.isIndividual && [...v.organisation].length < 2) {
         ctx.addIssue({ code: 'custom', path: ['organisation'], message: 'Enter your organisation, or tick “I’m enquiring as an individual”.' });
       }
     }),

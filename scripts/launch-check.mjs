@@ -41,16 +41,24 @@ for (const p of projects) {
 }
 for (const i of insights) if (i.governance.approval !== 'approved') blockers.push(`B-15 Article pending editorial approval: ${i.title}`);
 if (!settings.contactEmail.verified) blockers.push('B-06 Public/privacy contact email not verified (settings.contactEmail.verified)');
-if (!env.PUBLIC_SITE_URL) blockers.push('B-04 PUBLIC_SITE_URL not set to the confirmed canonical host');
-if (!env.EMAIL_PROVIDER || env.EMAIL_PROVIDER === 'none' || env.EMAIL_PROVIDER === 'log') blockers.push('B-10 No verified transactional email provider (receipts and operator alerts)');
-if (!env.OPERATOR_NOTIFICATION_EMAIL) blockers.push('B-10 OPERATOR_NOTIFICATION_EMAIL not set: nobody is alerted to new leads or failures');
-if (env.BOOKING_PROVIDER === 'mock') blockers.push('B-08 BOOKING_PROVIDER=mock is development-only and is refused in production');
-
-if (!env.BOOKING_PROVIDER || env.BOOKING_PROVIDER === 'none') warnings.push('B-08 No scheduling provider: /book-a-call offers a call request (honest fallback) instead of live booking');
-if (!env.CRM_PROVIDER || env.CRM_PROVIDER === 'none') warnings.push('B-09 No CRM: leads are stored durably on the server only; the operator must review the lead store');
 if (!settings.social.length) warnings.push('B-19 No verified social profiles linked');
-if (env.TRUST_PROXY !== 'true') warnings.push('B-07 TRUST_PROXY not enabled: rate limiting uses the socket address (set true behind a CDN/proxy)');
-if (env.FORCE_HSTS !== 'true') warnings.push('B-07 FORCE_HSTS not enabled: enable once HTTPS is confirmed on the production domain');
+
+// Settings of the Node.js server (a VPS or Fly.io). The live site on Hostinger web hosting
+// does not use them: there the forms are set in deploy/hostinger-static/api/config.php, and
+// the studio is emailed by the hosting's own mail service. They are read from this shell, so
+// they count against a release only when this shell is set up for a Node.js server at all.
+const NODE_SETTINGS = ['EMAIL_PROVIDER', 'OPERATOR_NOTIFICATION_EMAIL', 'RESEND_API_KEY', 'CRM_PROVIDER', 'BOOKING_PROVIDER', 'TRUST_PROXY', 'FORCE_HSTS', 'LEAD_STORE_DIR'];
+const nodeServer = NODE_SETTINGS.some((name) => env[name]);
+const nodeBlockers = [];
+const nodeWarnings = [];
+if (!env.PUBLIC_SITE_URL) nodeBlockers.push('B-04 PUBLIC_SITE_URL not set to the confirmed canonical host');
+if (!env.EMAIL_PROVIDER || env.EMAIL_PROVIDER === 'none' || env.EMAIL_PROVIDER === 'log') nodeBlockers.push('B-10 No verified transactional email provider (receipts and operator alerts)');
+if (!env.OPERATOR_NOTIFICATION_EMAIL) nodeBlockers.push('B-10 OPERATOR_NOTIFICATION_EMAIL not set: nobody is alerted to new leads or failures');
+if (env.BOOKING_PROVIDER === 'mock') nodeBlockers.push('B-08 BOOKING_PROVIDER=mock is development-only and is refused in production');
+if (!env.BOOKING_PROVIDER || env.BOOKING_PROVIDER === 'none') nodeWarnings.push('B-08 No scheduling provider: /book-a-call offers a call request (honest fallback) instead of live booking');
+if (!env.CRM_PROVIDER || env.CRM_PROVIDER === 'none') nodeWarnings.push('B-09 No CRM: leads are stored durably on the server only; the operator must review the lead store');
+if (env.TRUST_PROXY !== 'true') nodeWarnings.push('B-07 TRUST_PROXY not enabled: rate limiting uses the socket address (set true behind a CDN/proxy)');
+if (env.FORCE_HSTS !== 'true') nodeWarnings.push('B-07 FORCE_HSTS not enabled: enable once HTTPS is confirmed on the production domain');
 
 manual.push('B-01 Replace extracted CI artwork with the 02_LOGO_SYSTEM master files (or approve the extraction)');
 manual.push('B-02/B-03 Approve the hero film master, web encodes, posters, mobile crop, loop and audio rights');
@@ -63,10 +71,16 @@ const line = (s) => console.log(`  • ${s}`);
 console.log(`\nWeAmaze Visionary — launch check (${production ? 'PRODUCTION' : 'report only'})\n`);
 console.log(`Blockers (${blockers.length})`); blockers.forEach(line);
 console.log(`\nWarnings (${warnings.length})`); warnings.forEach(line);
+console.log(`\nNode.js server settings, for a VPS or Fly.io (${nodeBlockers.length} to set, ${nodeWarnings.length} to note)`);
+console.log(nodeServer
+  ? '  Read from this shell.'
+  : '  Not used by the live site on Hostinger web hosting, and none is set in this shell: for information only.');
+nodeBlockers.forEach((s) => line(`To set: ${s}`)); nodeWarnings.forEach(line);
 console.log(`\nManual sign-offs (${manual.length})`); manual.forEach(line);
 console.log('');
-if (production && blockers.length) {
-  console.error(`✗ ${blockers.length} launch blocker(s) open. Production release is blocked.\n`);
+const open = blockers.length + (nodeServer ? nodeBlockers.length : 0);
+if (production && open) {
+  console.error(`✗ ${open} launch blocker(s) open. Production release is blocked.\n`);
   process.exit(1);
 }
-console.log(blockers.length ? '! Blockers are open (report mode, exit 0).\n' : '✓ No blockers.\n');
+console.log(open ? '! Blockers are open (report mode, exit 0).\n' : '✓ No blockers.\n');

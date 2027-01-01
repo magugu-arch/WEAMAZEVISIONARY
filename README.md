@@ -33,6 +33,12 @@ npm start
 That serves the production build at http://localhost:4173.
 
 ```bash
+npx playwright install chromium
+```
+
+That downloads the browser the tests drive. It is needed once on each computer (`npm ci` does not fetch it).
+
+```bash
 npm run test:e2e
 ```
 
@@ -44,9 +50,9 @@ That runs the Playwright journeys, the axe scans, the responsive overflow checks
 |---|---|
 | `npm run assets:brand` | Extracts the official monogram, logos and service icons from the CI manual's vector pages (requires poppler). The manual is kept with the studio's private files, so in this edition the command only reports that the generated artwork is already included |
 | `npm run build` | Builds client + SSR + server bundles, then prerenders all public routes, the sitemap, robots, 404 and the **offline edition** (`dist/client/downloads/weamaze-visionary.html`) |
-| `npm run build:production` | The same build for the public site: indexable, and without work that is not cleared for publication |
+| `npm run build:production` | The same build for the public site: indexable, and without work that is not cleared for publication. Needs macOS, Linux or Windows with WSL (it sets `PUBLIC_SITE_ENV=production` in front of the command, which the plain Windows command prompt does not accept). It also updates `scripts/sitemap-dates.json`: commit that file with the change that moved the dates |
 | `npm run build:hostinger-static` | Production build plus the package for Hostinger web hosting (`dist/hostinger-static`: the pages, `.htaccess` and the PHP form handler) |
-| `npm run launch-check` | Lists launch blockers. With `PUBLIC_SITE_ENV=production`, exits 1 while any is open |
+| `npm run launch-check` | Lists launch blockers. With `PUBLIC_SITE_ENV=production`, exits 1 while any is open. The Node.js server's settings are listed under their own heading and count only where one of them is set: the live site on Hostinger web hosting does not use them |
 | `node scripts/capture-screens.mjs` | Captures the responsive QA screenshot matrix (`BASE=` a running server) |
 | `node scripts/measure-perf.mjs` | Lab performance on a throttled mobile profile |
 

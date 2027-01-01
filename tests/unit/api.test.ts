@@ -34,7 +34,8 @@ describe('POST /api/enquiries', () => {
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.ok).toBe(true);
-    expect(body.reference).toMatch(/^WV-ENQ-2026-[2-9A-Z]{6}$/);
+    // The reference carries the year it was given in, so the test must not name one.
+    expect(body.reference).toMatch(new RegExp(`^WV-ENQ-${new Date().getUTCFullYear()}-[2-9A-Z]{6}$`));
     expect(body.pipeline).toBe('projects');
     // Truthful: no email provider configured, so nothing is claimed as queued.
     expect(body.notifications.receiptEmail).toBe('not-configured');
@@ -75,6 +76,12 @@ describe('POST /api/enquiries', () => {
     expect((await missing.json()).fieldErrors).toHaveProperty('context.organisation');
     const individual = await api.handle(post('/api/enquiries', envelope({ ...project, context: { ...project.context, organisation: '', isIndividual: true } }, 'key-bbbbbbbbbbbbbbbb')), '1.1.1.1');
     expect(individual.status).toBe(201);
+  });
+
+  it('counts an organisation’s name in characters, as the PHP handler does', () => {
+    const organisation = (name: string) => projectSteps.context.safeParse({ ...project.context, organisation: name }).success;
+    for (const one of ['A', '😀', '𠮷']) expect(organisation(one), one).toBe(false); // one character, however it is stored
+    for (const two of ['AB', '😀😀', '株式']) expect(organisation(two), two).toBe(true);
   });
 
   it('routes partnership enquiries to a separate pipeline', async () => {
@@ -191,6 +198,19 @@ describe('booking webhooks', () => {
     expect((await (await send(`sha256=${sign(secret, ts, body)}`)).json()).duplicate).toBe(true);
     expect((await send(`sha256=${sign('wrong-secret-0000000', ts, body)}`)).status).toBe(401);
     expect((await send(`sha256=${sign(secret, ts - 3600, body)}`, ts - 3600)).status).toBe(401);
+  });
+});
+
+describe('server settings', () => {
+  it('reads a setting that is present but empty as not set, so the server still starts', () => {
+    const env = parseServerEnv({ NODE_ENV: 'test', CRM_WEBHOOK_URL_GENERAL: '', CRM_WEBHOOK_SECRET: '', RESEND_API_KEY: ' ', PORT: '', EMAIL_PROVIDER: '', FLY_REGION: '' });
+    expect(env).toMatchObject({ PORT: 4173, EMAIL_PROVIDER: 'none' });
+    expect(env.CRM_WEBHOOK_URL_GENERAL).toBeUndefined();
+    expect(env.RESEND_API_KEY).toBeUndefined();
+  });
+  it('still refuses a setting that is filled in wrongly', () => {
+    expect(() => parseServerEnv({ CRM_WEBHOOK_URL_GENERAL: 'not an address' })).toThrow();
+    expect(() => parseServerEnv({ RESEND_API_KEY: 'short' })).toThrow();
   });
 });
 

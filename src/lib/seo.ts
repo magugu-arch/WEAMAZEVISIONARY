@@ -279,7 +279,8 @@ export function renderHead(meta: RouteMeta): string {
     `<meta property="og:type" content="${meta.ogType}" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
-    `<meta property="og:url" content="${esc(canonical)}" />`,
+    // A page that is not there has no address of its own to give (as with rel=canonical above).
+    meta.status === 200 ? `<meta property="og:url" content="${esc(canonical)}" />` : '',
     `<meta property="og:image" content="${esc(meta.ogImage)}" />`,
     `<meta property="og:image:secure_url" content="${esc(meta.ogImage)}" />`,
     `<meta property="og:image:type" content="image/jpeg" />`,
@@ -309,10 +310,12 @@ export function applyHead(meta: RouteMeta) {
   set('meta[name="description"]', 'content', meta.description, meta_('description'));
   set('meta[name="robots"]', 'content', meta.noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large', meta_('robots'));
   const canonical = abs(meta.path === '/' ? '/' : meta.path);
-  set('link[rel="canonical"]', 'href', canonical, () => { const l = document.createElement('link'); l.rel = 'canonical'; return l; });
+  // Only a real page has an address of its own; an unknown one gives none, as its built page does.
+  if (meta.status === 200) set('link[rel="canonical"]', 'href', canonical, () => { const l = document.createElement('link'); l.rel = 'canonical'; return l; });
+  else document.head.querySelectorAll('link[rel="canonical"], meta[property="og:url"]').forEach((el) => el.remove());
   set('meta[property="og:title"]', 'content', meta.title, meta_('og:title', true));
   set('meta[property="og:description"]', 'content', meta.description, meta_('og:description', true));
-  set('meta[property="og:url"]', 'content', canonical, meta_('og:url', true));
+  if (meta.status === 200) set('meta[property="og:url"]', 'content', canonical, meta_('og:url', true));
   set('meta[property="og:image"]', 'content', meta.ogImage, meta_('og:image', true));
   set('meta[property="og:image:alt"]', 'content', ogDims(meta.ogImage).alt, meta_('og:image:alt', true));
   set('meta[property="og:type"]', 'content', meta.ogType, meta_('og:type', true));

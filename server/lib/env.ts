@@ -44,14 +44,23 @@ const schema = z.object({
 export type ServerEnv = z.infer<typeof schema>;
 let cached: ServerEnv | null = null;
 
+/**
+ * A setting that is present but empty means "not set". A settings file written as
+ * `CRM_WEBHOOK_URL_GENERAL=` or `RESEND_API_KEY=` gives an empty value, which is not a valid
+ * address or key, and once stopped the server from starting at all.
+ */
+function withoutEmpty(source: Record<string, string | undefined>): Record<string, string | undefined> {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined && value.trim() !== ''));
+}
+
 /** Parses an explicit source (tests, tooling). Throws on invalid values. */
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
-  return schema.parse(source);
+  return schema.parse(withoutEmpty(source));
 }
 
 export function serverEnv(): ServerEnv {
   if (cached) return cached;
-  const parsed = schema.safeParse(process.env);
+  const parsed = schema.safeParse(withoutEmpty(process.env));
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid server environment: ${problems}`);

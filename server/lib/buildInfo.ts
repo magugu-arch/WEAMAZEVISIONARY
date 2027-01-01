@@ -24,7 +24,7 @@ export function readBuildInfo(dir: string): BuildInfo | null {
 /** Fills PUBLIC_SITE_ENV and PUBLIC_SITE_URL from the build when unset; reports a mismatch. */
 export function applyBuildDefaults(target: Record<string, string | undefined>, info: BuildInfo | null): { mismatch?: { built: string; running: string } } {
   if (!info) return {};
-  const unset = (k: string) => target[k] === undefined || target[k] === '';
+  const unset = (k: string) => (target[k] ?? '').trim() === ''; // a stray space is no setting, as in env.ts
   if (unset('PUBLIC_SITE_ENV') && typeof info.siteEnv === 'string') target.PUBLIC_SITE_ENV = info.siteEnv;
   if (unset('PUBLIC_SITE_URL') && typeof info.siteUrl === 'string') target.PUBLIC_SITE_URL = info.siteUrl;
   const built = info.siteEnv;

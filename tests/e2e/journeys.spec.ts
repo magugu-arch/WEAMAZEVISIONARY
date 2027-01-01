@@ -58,6 +58,17 @@ test.describe('home and navigation', () => {
     await expect(page.getByRole('button', { name: 'Play background film' })).toBeVisible();
   });
 
+  test('a hero film that cannot be loaded leaves the picture, and no Play button that does nothing', async ({ page }) => {
+    await page.route(/\/video\/studio-film-loop[^/]*\.(webm|mp4)/, (r) => r.abort());
+    await page.goto('/', { waitUntil: 'load' });
+    const video = page.locator('section[aria-labelledby="hero-title"] video[loop]'); // the background film, not the player
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.error?.code ?? 0), { timeout: 15_000 }).toBeGreaterThan(0);
+    await expect(page.locator('section[aria-labelledby="hero-title"] picture img')).toBeVisible();
+    await expect(page.getByRole('button', { name: /background film/ })).toHaveCount(0);
+    // The full film is a different file and stays on offer.
+    await expect(page.getByRole('button', { name: /^Watch the film/ })).toBeVisible();
+  });
+
   test('services disclosure works with the keyboard and Escape returns focus', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');

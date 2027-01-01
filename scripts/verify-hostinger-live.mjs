@@ -3,7 +3,8 @@
  *   node scripts/verify-hostinger-live.mjs https://weamazevisionary.com
  * Nothing is submitted. It confirms the address rules (no redirect circle on folders, www to
  * the bare domain), the caching, the offline edition opened by its address, the per-film
- * dates, the form program's health and the 12 security headers. Exits 1 if any check fails.
+ * dates, the form program's health, the 12 security headers and how long security.txt still
+ * has to run. Exits 1 if any check fails.
  * See docs/14_DEPLOY_HOSTINGER.md, section 13, "Check it works".
  */
 /* global document */
@@ -80,6 +81,14 @@ const h = (await rq.head(BASE + '/')).headers();
 const wanted = ['content-security-policy', 'strict-transport-security', 'x-content-type-options', 'referrer-policy', 'permissions-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'origin-agent-cluster', 'x-frame-options', 'x-xss-protection', 'x-permitted-cross-domain-policies', 'x-dns-prefetch-control'];
 const present = wanted.filter((k) => h[k] !== undefined).length;
 check('all 12 security headers are sent', present === 12, `${present} of 12`);
+
+// 8. security.txt: on web hosting it is a plain file from the package, so nothing renews it.
+//    It runs out one year after the package was built, and an expired one must not be used (RFC 9116).
+const sec = await get('/.well-known/security.txt');
+const until = Date.parse((/^Expires:\s*(\S+)/m.exec(sec.status() === 200 ? await sec.text() : '') || [])[1] ?? '');
+const daysLeft = Number.isFinite(until) ? Math.floor((until - Date.now()) / 86_400_000) : -1;
+check('security.txt is in date for at least 60 more days', daysLeft >= 60, Number.isFinite(until) ? `runs out ${new Date(until).toISOString().slice(0, 10)} (${daysLeft} days): upload a fresh package before then` : `not readable (status ${sec.status()})`);
+
 const script = (home.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
 console.log(`site: ${BASE} · main script: ${script}`);
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}\n        ${r.detail}`);

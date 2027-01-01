@@ -9,7 +9,7 @@ import { applications, approachStages, collaboration, hero, humanLedAi, philosop
 import { publishedProjects } from '@/content/projects';
 import { publishedInsights, readingMinutes } from '@/content/insights';
 import { publishedServices, serviceName } from '@/content/services';
-import { publicEmail, settings } from '@/content/settings';
+import { copyrightYears, publicEmail, settings } from '@/content/settings';
 import { studioFilm } from '@/content/film';
 import type { InsightBlock } from '@/content/types';
 import { pad2, withStop } from '@/lib/format';
@@ -482,7 +482,7 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
           </div>
           <div className="space-y-3 md:text-right">
             <p className="t-label text-platinum">{settings.tagline}</p>
-            <p className="t-caption text-platinum">© {settings.copyrightYear} {settings.name}. All rights reserved.</p>
+            <p className="t-caption text-platinum">© {copyrightYears()} {settings.name}. All rights reserved.</p>
             <p className="t-caption text-platinum">Offline edition · generated {generatedOn}{preview ? ' · preview, content pending owner approval' : ''}</p>
           </div>
         </div>

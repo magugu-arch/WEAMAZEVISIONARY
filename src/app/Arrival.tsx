@@ -29,7 +29,7 @@ export function Arrival({ openedOn, announce }: { openedOn: Opened; announce: (t
     if (last.current === location) return; // the same page, back from behind a loading state
     last.current = location;
     const section = () => (location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null);
-    const place = arrive();
+    const place = arrive(location);
     const newPage = seen.current.path !== location.pathname;
     const sameEntry = !newPage && seen.current.hash === location.hash;
     seen.current = { path: location.pathname, hash: location.hash };

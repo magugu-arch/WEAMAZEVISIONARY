@@ -172,6 +172,12 @@ test('with JavaScript off the forms say so, give the email address and never put
     await expect(page.locator('main noscript a[href="mailto:weamazevisionary@gmail.com"], main a[href="mailto:weamazevisionary@gmail.com"]').first(), path).toBeVisible();
     await expect(page.getByText('Checking scheduling…'), path).toBeHidden();
   }
+  // The page for changing a booking is not a form, and must not say "Loading" for ever.
+  await page.goto('/book-a-call/manage');
+  await expect(page.locator('main noscript p').first()).toHaveText('This page needs JavaScript');
+  await expect(page.locator('main a[href="mailto:weamazevisionary@gmail.com"]').first()).toBeVisible();
+  await expect(page.getByText('Loading your booking…')).toBeHidden();
+  await page.goto('/book-a-call');
   // The menus need JavaScript too, so plain links take their place.
   await expect(page.locator('header button:visible')).toHaveCount(0);
   await expect(page.locator('header noscript a[href="/services"]')).toBeVisible();

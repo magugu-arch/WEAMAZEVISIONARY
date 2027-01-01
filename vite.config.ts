@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), apiDevPlugin(), holdBackPlugin(fileURLToPath(new URL('.', import.meta.url)))],
   // Only PUBLIC_-prefixed variables are exposed to client code; secrets never are.
   envPrefix: 'PUBLIC_',
+  // The footer's last year (src/content/settings.ts). One value for the built pages and the browser code.
+  define: { __BUILD_YEAR__: new Date().getUTCFullYear() },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

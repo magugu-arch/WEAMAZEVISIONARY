@@ -54,6 +54,31 @@ test('Back and Forward return to the place the visitor left; a new page opens at
   await expect.poll(() => y(page)).toBe(700);
 });
 
+test('Back returns to a place reached while the page was still getting ready', async ({ page }) => {
+  // Scrolls as soon as the page has noted its opening place, and keeps the one scroll event from
+  // the site, as when it comes before the site listens. On a busy machine that happens by itself.
+  await page.addInitScript(() => {
+    window.history.scrollRestoration = 'manual';
+    const replace = window.history.replaceState;
+    let scrolled = false;
+    window.history.replaceState = function (state: { wvPlaces?: unknown } | null, ...rest: [string, (string | URL | null)?]) {
+      replace.call(window.history, state, ...rest);
+      if (scrolled || !state?.wvPlaces || window.location.pathname !== '/work') return;
+      scrolled = true;
+      window.addEventListener('scroll', (e) => e.stopImmediatePropagation(), { capture: true, once: true });
+      window.scrollTo({ top: 1500, behavior: 'instant' });
+    };
+  });
+  await page.goto('/work', { waitUntil: 'load' });
+  await expect.poll(() => y(page)).toBe(1500);
+  await page.waitForTimeout(300);
+  await follow(page, '/work/my-backyard');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Backyard');
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Selected work');
+  await expect.poll(() => y(page)).toBe(1500);
+});
+
 test('Back returns to the right place after a refresh too, on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/insights', { waitUntil: 'load' });
@@ -103,6 +128,31 @@ test('after a link in the phone menu, focus is on the new page’s heading, and 
   await expect(page).toHaveURL(/\/studio$/);
   await expect(page.locator('#mobile-menu[open]')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
+test('the phone menu closes after a link from the home page, where the film was waiting to start', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'load' });
+  // Pressed from inside the page. The browser numbers timers and idle tasks separately, each from
+  // 1, and the home page once cancelled its idle task as if it were a timer: that stopped the
+  // menu's own closing timer. The test must not use up a number itself, as a real tap does not.
+  const press = (selector: string) => page.evaluate((s) => [...document.querySelectorAll<HTMLElement>(s)].find((el) => el.getClientRects().length)!.click(), selector);
+  // Pressed again until it opens: a press before the site's code has started is lost.
+  await expect(async () => {
+    await press('header button[aria-controls="mobile-menu"]');
+    await expect(page.locator('#mobile-menu[open]')).toHaveCount(1, { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  // The new page's code is fetched first (reaching the link does that, as a finger does), so that
+  // the home page leaves while the menu is still closing. That is when the fault showed.
+  const code = page.waitForResponse(/\/assets\/StudioPage-[^/]+\.js$/);
+  await page.evaluate(() => document.querySelector<HTMLElement>('#mobile-menu a[href="/studio"]')!.focus());
+  await code;
+  await press('#mobile-menu a[href="/studio"]');
+  await expect(page).toHaveURL(/\/studio$/);
+  await expect(page.locator('section[aria-labelledby="hero-title"]')).toHaveCount(0); // the home page has gone
+  await expect(page.locator('#mobile-menu[open]')).toHaveCount(0);
+  // And the page under it answers: the first link in it can be pressed.
+  await page.locator('main a[href]:visible').first().click({ trial: true });
 });
 
 test('a filtered Work address opens filtered, without errors', async ({ page }) => {
@@ -247,9 +297,12 @@ test.describe('Back opens the place that was left', () => {
   test('in an article, after using its contents list', async ({ page }) => {
     await page.goto('/insights/what-an-ai-creative-studio-does', { waitUntil: 'load' });
     await page.locator('a[href="#questions"]:visible').first().click();
-    await page.waitForTimeout(150);
+    // However slow the machine: the section has to be at the top before the place is taken.
+    await expect.poll(() => page.locator('#questions').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBeLessThan(200);
     const place = await leaveAt(page, (await y(page)) + 200);
-    await page.locator('footer a[href="/cookies"]').first().click();
+    // Pressed where it is. A real click would first scroll down to the footer, and a visitor who
+    // scrolls there is rightly brought back there.
+    await page.locator('footer a[href="/cookies"]').first().evaluate((a: HTMLElement) => a.click());
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await page.goBack();
     await expect(page).toHaveURL(/#questions$/);

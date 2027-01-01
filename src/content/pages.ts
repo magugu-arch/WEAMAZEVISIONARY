@@ -80,7 +80,11 @@ export const humanLedAi = {
 /** V10 §05 row 08 and V11.10 — remote collaboration without implying offices. */
 export const collaboration = {
   title: 'One studio, working with teams across time zones.',
-  intro: 'We collaborate remotely with clear English, shared review and a written record of every decision. Meeting times are always shown in your own time zone.',
+  // Online scheduling is not connected (B-08): the studio proposes a time by email. Neither line
+  // may say that times are "shown" (tests/unit/wording.test.ts).
+  intro: 'We collaborate remotely with clear English, shared review and a written record of every decision. Meetings are arranged in your own time zone.',
+  /** Follows "Your time zone: …." on the home page, once the browser has said which zone that is. */
+  localTimeNote: 'We propose call times in it.',
   steps: [
     { title: 'Briefing', text: 'A structured brief and a discovery conversation at a time that suits you.' },
     { title: 'Shared review', text: 'Work is reviewed in shared links and documents, with feedback consolidated into one list.' },

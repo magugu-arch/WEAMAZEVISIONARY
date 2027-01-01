@@ -33,9 +33,17 @@ export function noteOpening(): void {
 /** The page the visit (or this refresh) began on. */
 export const openedOn = () => opened;
 
-/** Call when the page for the current entry is on screen. Returns the place left on it, if known. */
-export function arrive(): number | undefined {
+/**
+ * Call when a page is on screen, with its address. Returns the place left on it, if known.
+ *
+ * Someone who presses Back before the site's code has started is already at the entry of the
+ * page before, while this page is still on screen. That entry's place is not this page's to
+ * change, so until its own page arrives nothing is remembered.
+ */
+export function arrive(page: { pathname: string; hash: string }): number | undefined {
   places ??= new Map(Object.entries(state()?.wvPlaces ?? {}));
+  shown = undefined;
+  if (page.pathname !== window.location.pathname || page.hash !== window.location.hash) return undefined;
   if (!currentEntry()) window.history.replaceState({ ...state(), wvEntry: `link-${Date.now()}` }, '');
   shown = currentEntry();
   return shown === undefined ? undefined : places.get(shown);
@@ -57,5 +65,8 @@ export function rememberPlaces(): () => void {
     places.set(entry, window.scrollY);
   };
   window.addEventListener('scroll', remember, { passive: true });
+  // On a slow device a visitor may have scrolled after settle() and before this listened; that
+  // scroll has already been announced and will not be again, so the place is taken once now.
+  remember();
   return () => window.removeEventListener('scroll', remember);
 }

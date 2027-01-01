@@ -4,7 +4,7 @@ import { AppLink } from '@/components/ui/AppLink';
 import { ReturnHome } from './ReturnHome';
 import { legalNav } from '@/content/navigation';
 import { serviceIndex as publishedServices } from '@/content/serviceIndex';
-import { publicEmail, settings } from '@/content/settings';
+import { copyrightYears, publicEmail, settings } from '@/content/settings';
 import { ANALYTICS_PROVIDER } from '@/lib/env';
 
 /** Footer (CI §22, V11.15). Only verified contact details and existing routes are linked. */
@@ -64,7 +64,7 @@ export function Footer() {
                 <li><button type="button" className={col} onClick={() => window.dispatchEvent(new Event('wv:open-consent'))}>Cookie preferences</button></li>
               ) : null}
             </ul>
-            <p className="t-caption text-platinum">© {settings.copyrightYear} {settings.name}. All rights reserved.</p>
+            <p className="t-caption text-platinum">© {copyrightYears()} {settings.name}. All rights reserved.</p>
           </div>
         </div>
       </div>

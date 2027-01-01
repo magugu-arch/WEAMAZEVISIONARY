@@ -275,6 +275,8 @@ cd /opt/weamaze-visionary && git pull && docker compose up -d --build
 
 The site keeps answering during the update (tested: no failed requests while the site restarted). Enquiries are untouched.
 
+**If the change alters what a page says**, do one thing before you push: run `npm run build:production` on your own computer and commit `scripts/sitemap-dates.json` together with the change. That file records the day each page last changed. The server builds inside a container and cannot save it, so without this step the sitemap gives every changed page a new date at each rebuild, which is what those dates exist to avoid (`docs/05_SEO.md`).
+
 **Roll back** to an earlier version: find its commit, check it out and rebuild:
 
 ```bash
@@ -287,7 +289,7 @@ git checkout COMMIT_ID && docker compose up -d --build
 
 Return to the latest version with `git checkout main && git pull && docker compose up -d --build`.
 
-**Publishing held-back work** after permission: set `publicationApproved: true` for the project in `src/content/projects.ts`, commit, push and update as above.
+**Publishing held-back work** after permission. Work that is held back is not in the public edition at all (the two copies, step 3 above): its text, pictures and films exist only in the **full project**, so there is nothing to switch on in the copy this server downloads. In the full project, set `publicationApproved: true` for the project in `src/content/projects.ts`. A web hosting package built from the full project after that (section 13, the live site today) contains the work. For this server, the project's content, pictures and films must first be added to the public edition; that is a piece of work to ask for, not a one-line change. Never push the full project to the public repository to save time: it holds everything that is not cleared.
 
 **Logs:**
 
@@ -312,11 +314,17 @@ Cloudflare's free plan caches images, scripts and fonts in cities worldwide, inc
 1. Add the domain to Cloudflare (free plan) and change the domain's name servers to Cloudflare's.
 2. In Cloudflare DNS, recreate the records from step 8, first with the cloud **grey (DNS only)**.
 3. SSL/TLS → Overview: **Full (strict)**.
-4. In `deploy/Caddyfile`, replace the plain `reverse_proxy app:8080 { … }` block with the commented `CLOUDFLARE` block, and paste Cloudflare's IP ranges (from cloudflare.com/ips) after `trusted_proxies static`. In `.env`, set `TRUST_PROXY_HOPS=2`. Then run:
+4. In `deploy/Caddyfile`, replace the plain `reverse_proxy app:8080 { … }` block with the commented `CLOUDFLARE` block, and paste Cloudflare's IP ranges (from cloudflare.com/ips) after the word `trusted_proxies`, separated by spaces, in place of the example range. In `.env`, set `TRUST_PROXY_HOPS=2`. Then run:
 
 ```bash
 docker compose up -d --build
 ```
+
+```bash
+docker compose restart caddy
+```
+
+The second command makes Caddy read the changed file now. If it does not start again, the file has a typing slip: `docker compose logs caddy` names the line. (Until 1 January 2027 the example block read `trusted_proxies static …`. Caddy does not accept the word `static` in that place and refused the file; it was checked with Caddy 2.11 and removed.)
 
 5. Turn the clouds **orange (proxied)**.
 6. Caching → Cache Rules: add a rule for URI path starting with `/video/` → **Bypass cache**. Cloudflare's terms restrict serving video through the free CDN, so films keep coming from the server.
@@ -403,27 +411,29 @@ Use this when the site runs on ordinary Hostinger web hosting, uploaded through 
 
 - **Project brief, Contact request box and call request** are accepted with the same checks as the Node server: the same answers are accepted, the same problems are reported beside the same fields, and the same spam protection applies (a hidden field, a minimum time to fill in, same-site checks, 5 sends per visitor in 10 minutes, and 60 per hour for the whole site). A double tap or a retry is never stored twice.
 - **Each enquiry is saved** as a private file (mode 600) in `weamaze-visionary-data/leads/`, a folder created **next to** `public_html`, outside the website. It survives re-uploads of the site and cannot be opened in a browser. If the hosting does not allow that folder, the handler uses `public_html/api/data/` instead, which is locked against browsers; that copy is lost if `public_html` is deleted, so download the files first.
-- **The studio is emailed** the whole enquiry with the hosting's own mail service, with Reply set to the sender. Text typed into the form can never add recipients or change the email's headers. If the mail service is down, the enquiry is still saved and the email is retried automatically (from 5 minutes up to every 6 hours, 12 times), whenever the next visitor opens the Book a call page or sends a form. The retry runs after that visitor's own reply has gone out, so it never keeps them waiting.
+- **The studio is emailed** the whole enquiry with the hosting's own mail service, with Reply set to the sender. Text typed into the form can never add recipients or change the email's headers. If the mail service is down, the enquiry is still saved and the email is retried automatically (from 5 minutes up to every 6 hours, 12 times), whenever the next visitor opens the Book a call page or sends a form. On the Book a call page the retry runs after the page's own answer has gone out. When a form is sent, that send first retries at most one earlier email and then replies, so a visitor waits longer only if the mail service itself is slow to answer.
 - **Book a call** shows "Online scheduling is not connected yet" and offers the call request form, as on the Node server without a scheduling provider.
 - **Not available on this hosting:** a confirmation email to the visitor (sending mail to addresses typed by strangers would let the form be abused), the CRM webhook and online scheduling. The success messages say only what is true.
 - **Visitor addresses** are never written down: the spam limits keep a keyed fingerprint for at most about an hour.
 
 ### Upload
 
-1. Run `npm run build:hostinger-static`, then zip the **contents** of `dist/hostinger-static` (so `index.html`, `.htaccess` and `api/` are at the top of the zip). Or use the ready-made `weamaze-visionary-hostinger-web-hosting.zip`.
+1. Run `npm run build:hostinger-static` (on macOS, Linux or Windows with WSL: the command sets the site mode in a way the plain Windows command prompt does not understand), then zip the **contents** of `dist/hostinger-static` (so `index.html`, `.htaccess` and `api/` are at the top of the zip). Or use the ready-made `weamaze-visionary-hostinger-web-hosting.zip`.
 2. In hPanel, open **File Manager** for the website. In `public_html`, delete the old site files (keep any folder you created yourself). Upload the zip and choose **Extract** into `public_html`. Check that `index.html`, `.htaccess` and the `api` folder sit directly inside `public_html`. (The **Reupload** button on the "Upload website" screen does the same. Hostinger gives 256 MB as the limit there and far more in File Manager, so use File Manager if the zip ever grows past that.)
 3. **Create the sender mailbox:** hPanel → **Emails** → create `website@weamazevisionary.com` (any password; nobody needs to read it). Hostinger's mail service only sends from addresses that exist on the domain. To use another address, see "Settings" below.
 4. **HTTPS:** hPanel → **Security → SSL**: install the free certificate, then turn on **Force HTTPS**.
 5. **PHP version:** any from 7.4 to 8.4 works (tested on 7.4, 8.3 and 8.4); keep Hostinger's default.
+6. **After every later upload, clear the cache:** in hPanel, open the website and use **Clear cache**. Pictures, films and captions keep their file names when they are replaced, and Hostinger's CDN and browsers are told they may keep them for 7 days. This step renews the CDN's copies, so new visitors get the new files at once. It cannot reach into a visitor's own browser: someone who saw the old picture in the last 7 days may be shown it again until those days are over. If a replaced picture must change for everyone at once, give the new file a new name. (Scripts, styles and fonts are renamed whenever they change and need nothing.)
+7. **Upload a fresh package at least once a year.** `/.well-known/security.txt`, which tells security researchers where to report a problem, is a plain file in the package and is valid for one year from the day the package was built. The package of 1 January 2027 runs out on 1 January 2028. The check command below fails once fewer than 60 days are left.
 
 ### Check it works
 
 1. Open `https://weamazevisionary.com/api/health`. It should show `"forms":"php"` and `"storage":"ok"`.
-2. Send a test message from the **Contact** page. You should see "Request sent" with a reference such as `WV-MSG-2026-…`, and an email should reach weamazevisionary@gmail.com within a few minutes. Check the spam folder the first time, and mark it "Not spam".
+2. Send a test message from the **Contact** page. You should see "Request sent" with a reference such as `WV-MSG-2027-…` (the middle part is the current year), and an email should reach weamazevisionary@gmail.com within a few minutes. Check the spam folder the first time, and mark it "Not spam".
 3. In File Manager, the folder `weamaze-visionary-data/leads` (next to `public_html`) now holds a file named after the reference.
 4. Open `https://weamazevisionary.com/images`. It should show the site's "Page not found" page. (With the upload of 16 November 2026 the browser reported "too many redirects" instead; that upload's other pages were not affected.)
 
-From the project folder, one command runs these checks and the rest (address rules, caching, the offline edition, film dates, security headers) without sending anything: `node scripts/verify-hostinger-live.mjs https://weamazevisionary.com`. Against the upload of 16 November it reports 6 failed checks; against the package of 20 November, none.
+From the project folder, one command runs these checks and the rest (address rules, caching, the offline edition, film dates, security headers, and how long `security.txt` still has to run) without sending anything: `node scripts/verify-hostinger-live.mjs https://weamazevisionary.com`. It and the test below drive a real browser; on a computer that has never run them, install it once with `npx playwright install chromium`. Against the upload of 16 November it reports 6 failed checks; against the package of 20 November, none.
 
 Step 2 can also be run as a test: `node scripts/test-hostinger-contact.mjs https://weamazevisionary.com --send` fills in the Contact page in a real browser as a visitor would, sends **one** message named "Website test … please ignore" from the site's own address, checks that the page confirms it with a reference, and prints the subject and sender to look for in the inbox. Without `--send` it fills the form in and sends nothing. It cannot open the inbox: confirming that the email arrived stays with a person. On 21 November 2026 it passed against a local copy of the package, where the mail service's copy of the email matched what the test printed. On 22 November 2026 it was run once with `--send` against the live site at the owner's request: the page confirmed the message (`WV-MSG-2026-TP59YG`), and the owner confirmed the email reached the inbox of weamazevisionary@gmail.com two minutes later, not the Spam folder.
 
@@ -433,7 +443,7 @@ To change a setting, copy `api/config.php` to `api/config.local.php` in File Man
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `operator_email` | weamazevisionary@gmail.com | Where enquiries are emailed. Empty: save only |
+| `operator_email` | weamazevisionary@gmail.com | Where enquiries are emailed. **One address only** (to reach two people, forward from that inbox). Empty: save only |
 | `mail_from` | website@weamazevisionary.com | The sender. Must be a mailbox that exists on the domain in hPanel |
 | `data_dir` | empty (automatic) | Where enquiries are saved |
 | `rate_limit_max` / `rate_limit_window` | 5 / 600 | Sends allowed per visitor in each window (seconds) |
@@ -450,13 +460,13 @@ Every enquiry is in your inbox. The saved files are in File Manager under `weama
 |---|---|
 | "Your brief has not been sent. Something went wrong on our side." | The PHP handler is not answering: check that `.htaccess` and the `api` folder are directly inside `public_html` (File Manager hides files starting with a dot unless "Show hidden files" is on), then open `/api/health` |
 | `/api/health` shows `"storage":"unavailable"` | The handler cannot create its data folder. Ask Hostinger support to confirm PHP may write to the folder next to `public_html`, or set `data_dir` to a folder you created |
-| "Request sent", but no email arrives | Check spam; check that the `mail_from` mailbox exists in hPanel → Emails; the enquiry is saved either way, and the email is retried automatically |
+| "Request sent", but no email arrives | Check spam; check that the `mail_from` mailbox exists in hPanel → Emails; the enquiry is saved either way, and the email is retried automatically. If **no** email arrives at all, open the newest file in `weamaze-visionary-data/log/`. `email.settings_unreadable` means `operator_email` or `mail_from` in the settings is not one plain email address (two addresses, or a typing slip): correct it. `email.mail_function_off` means the hosting has switched off PHP's `mail()`: ask Hostinger support to turn it on. Enquiries that arrived while either was wrong are **not** emailed afterwards: read them in `weamaze-visionary-data/leads/` |
 | "Too many submissions" during your own tests | Wait 10 minutes, or raise `rate_limit_max` in `config.local.php` while testing |
 | Real visitors report "Too many submissions" after you turn on a CDN | Behind a CDN, different visitors can appear to come from one address and share the limit of 5. Raise `rate_limit_max` to about 20 in `config.local.php`; the limit of 60 an hour for the whole site still protects the inbox |
 
 ### Testing the web hosting package
 
-`scripts/compare-form-servers.mjs` sends 70 cases (valid forms, every kind of mistake, attacks, double sends) to the Node server and the PHP handler and fails on any difference in the replies or the saved answers. `playwright.hostinger.config.ts` runs the three forms end to end in a browser, on desktop and phone, against a running copy of the package, and checks the address rules, the caching and the offline edition. Both need a **test copy** with the limits relaxed, because a test types faster than a person: in its `api/config.local.php`, set `rate_limit_max` and `global_limit_max` to 1000 and `min_form_seconds` to 0. Never use those values on the live site.
+`scripts/compare-form-servers.mjs` sends 71 cases (valid forms, every kind of mistake, attacks, double sends) to the Node server and the PHP handler and fails on any difference in the replies or the saved answers. `playwright.hostinger.config.ts` runs the three forms end to end in a browser, on desktop and phone, against a running copy of the package, and checks the address rules, the caching and the offline edition. Both need a **test copy** with the limits relaxed, because a test types faster than a person: in its `api/config.local.php`, set `rate_limit_max` and `global_limit_max` to 1000. For the browser tests also set `min_form_seconds` to 0. For the comparison leave it at 3, the same as the Node server: one of its cases is a form sent too fast, and with 0 the PHP handler accepts what the Node server refuses, which the script reports as a difference. Never use those values on the live site.
 
 **20 November 2026, the package:** on Apache with PHP 8.3, no differences in 62 cases, 14 of 14 browser tests passed, and all 31 pages and 167 links and assets loaded. (PHP 7.4 and 8.4 were tested on 16 November; the PHP program has not changed since.) The address rules were also run on a LiteSpeed server (OpenLiteSpeed 1.9.4) and on Apache set to add the slash to folder addresses by itself, as Hostinger's server does: 48 and 14 requests for folders with no page, every one answered "not found", none redirected in a circle.
 
@@ -497,7 +507,7 @@ The package was not run against the live site: that follows the owner's upload. 
 - **Services menu:** in a low window its last services could not be reached.
 - **Hero:** with a larger text size set in the browser, the copy ran past its dark wash.
 - **Without JavaScript**, buttons that need it are no longer shown. **In contrast themes**, the main buttons keep an outline and the name in the logo can be read.
-- **Wording:** "AI solutions" and "3D & motion" keep their capitals; an internal reminder ("To be checked against the final mix") is gone from five film scripts; the Contact and Book a call pages no longer promise a choice of times while online scheduling is not connected. Two sentences in the privacy and cookie notices now match what the site does; they await the owner's confirmation, so both pages still show the date of the last approval.
+- **Wording:** "AI solutions" and "3D & motion" keep their capitals; an internal reminder ("To be checked against the final mix") is gone from five film scripts; the Contact and Book a call pages no longer promise a choice of times while online scheduling is not connected. Two sentences in the privacy and cookie notices now match what the site does (approved by the owner on 1 January 2027).
 - **One-page edition:** the film leaves full screen at its end and the silent loop starts again, services and articles are headings, the focus frame in the menu is whole, and very large text stays on the screen.
 - **Sitemap dates** now move only when a page's words, links or pictures change. The date on 13 pages is that of this correction.
 
@@ -513,6 +523,19 @@ Apart from the corrected sentences, nothing has moved: 5,031 pieces of text and 
 - **By keyboard in Firefox:** the short film is no longer a stop that does nothing before it has started.
 
 At 15 KB/s, a very weak signal, the DigitFMS storyboard now appears in the Artifact edition after about 8 seconds; the browsers' own way took 19. No words or links changed. After a stretch without any connection, everything on the screen was back within about a minute, and at once when the phone reports that it is online again. Tested in Chromium, Firefox and WebKit, the engine of Safari, but not on a real iPhone. On Apache with PHP 8.3 this package passed the same checks as the one above, with 221 browser tests, 11 tests of the one-page Artifact edition and 161 unit tests on the project.
+
+**1 January 2027, the package with the approved legal pages and the corrections of a full review (this replaces the one above).** What a visitor can notice:
+
+- **Legal pages:** the owner approved the two sentences corrected on 31 December, so the privacy and cookie notices say "Last reviewed 1 January 2027".
+- **Phone menu:** after a link in the menu, opened soon after the home page, the menu could stay open and cover the new page, which then did not respond. It closes now.
+- **Home page film:** when the film cannot be loaded, the picture stays and the Play button that did nothing is gone.
+- **Back:** it returns to the place that was left also when that place was reached while the page was still getting ready.
+- **Wording:** the site no longer says that meeting or booking times are "shown" (Home, Studio, Approach): the studio proposes a time by email. The brief says that a budget range can be given when we talk. The footer reads "© 2026–2027", and takes the year of the build from now on.
+- **Without JavaScript:** the page for changing a booking says what is needed instead of "Loading" for ever.
+
+What a visitor does not see: the studio's internal notes on permissions are no longer in the site's files (a script anyone could open held them), and a build stops if they ever return; the "not found" page no longer gives an address of its own; the form handler accepts a stray space around an address in its settings and writes the cause in its log when it cannot send email. The sitemap gives a new date to the five pages whose text changed: Home, Studio, Approach, Privacy and Cookies.
+
+On Apache with PHP 8.3, unpacked from the zip itself: all 1,139 links, pictures, films and captions answered; 496 links were clicked and 310 buttons and choices pressed without a fault, on a desktop and a phone screen; both form handlers agreed on all 71 cases; and 30 of 30 browser tests passed. On the project: 224 browser tests, 11 tests of the one-page Artifact edition and 170 unit tests. Not yet run against the live site: that follows the owner's upload.
 
 **Servers:** the package is for Hostinger web hosting (LiteSpeed) and for Apache. It is not for OpenLiteSpeed, which some VPS control panels install: that server applies its own folder redirects unpredictably, so a page address asked for with a trailing slash can start redirecting in a circle. On a VPS, use the Docker setup in section 8.
 
