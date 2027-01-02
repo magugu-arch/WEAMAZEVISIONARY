@@ -110,3 +110,18 @@ test('buttons that need JavaScript are not shown without it, and are with it', a
     await ctx.close();
   }
 });
+
+test('with a contrast theme the chosen filter can still be told from the others', async ({ browser }) => {
+  for (const colorScheme of ['dark', 'light'] as const) {
+    const ctx = await browser.newContext({ forcedColors: 'active', colorScheme, viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto('/work', { waitUntil: 'load' });
+    const filters = page.getByRole('group', { name: /Filter/ });
+    const look = (pressed: boolean) => filters.locator(`button[aria-pressed="${pressed}"]`).first().evaluate((b) => { const s = getComputedStyle(b); return `${s.backgroundColor} ${s.color}`; });
+    expect(await look(true), colorScheme).not.toBe(await look(false));
+    await filters.getByRole('button').nth(1).click();
+    await expect(filters.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    expect(await filters.getByRole('button').nth(1).evaluate((b) => getComputedStyle(b).backgroundColor), colorScheme).not.toBe(await filters.getByRole('button').first().evaluate((b) => getComputedStyle(b).backgroundColor));
+    await ctx.close();
+  }
+});

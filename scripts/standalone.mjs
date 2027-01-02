@@ -358,6 +358,7 @@ const ARTIFACT_KEEP_TYPED = String.raw`<script type="module">const h=self.claude
 const ARTIFACT_CSS = `
 .sa-copy{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;font-weight:500;color:var(--color-ivory);border:1px solid color-mix(in srgb,var(--color-ivory) 45%,transparent)}
 .sa-copy:active{scale:.985}
+@media print{.sa-copy{display:none}}
 .sa-note:empty{display:none}
 `;
 

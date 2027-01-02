@@ -24,6 +24,8 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  *  - Two fingers enlarge the image as on any page; one finger then moves around it.
  *  - A board on its own is never drawn narrower than it stands in the page: where the screen
  *    is too low for all of it, it scrolls up and down instead of being swiped.
+ *  - In a set, the picture keeps at least half of the room (all of it in a very low window, as
+ *    when the page is enlarged four times): a caption that no longer fits is then scrolled to.
  *  - Keyboard: ←/→ move, Escape closes; focus returns to the opening thumbnail;
  *    position is announced. Reduced motion: no springs, instant changes.
  */
@@ -63,7 +65,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     if (!vp) return;
     width.current = vp.clientWidth;
     height.current = vp.clientHeight;
-    const board = single ? trackRef.current?.firstElementChild : null;
+    const board = trackRef.current?.children[single ? 0 : indexRef.current];
     setScrolls(Boolean(board && board.scrollHeight > board.clientHeight + 1));
   }, [single]);
 
@@ -92,6 +94,9 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [index === null, measure]);
+
+  // Captions differ in length: whether this picture's one fits is looked at again for each.
+  useIsoLayoutEffect(() => { if (index !== null) measure(); }, [index, measure]);
 
   // While the visitor has zoomed in, the browser moves around the image and the swipes rest.
   useEffect(() => {
@@ -198,7 +203,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
                 aria-label={`Open image ${i + 1} of ${items.length}: ${item.caption}`}
               >
                 <ResponsiveImage id={item.image} sizes={single ? '(min-width: 1440px) 1440px, 100vw' : '(min-width: 768px) 50vw, 100vw'} aspect={single ? undefined : aspect} decorative parallax={parallax} />
-                <span data-needs-js className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center bg-onyx/85 text-ivory opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100">
+                <span data-needs-js className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center bg-onyx/85 text-ivory opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100 print:hidden">
                   <Icon as={Expand} size={16} />
                 </span>
               </button>
@@ -221,7 +226,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
         <div ref={scrimRef} aria-hidden="true" className="absolute inset-0 bg-onyx" />
         {current && index !== null ? (
           <div className="relative flex h-full flex-col">
-            <div className="wv-container flex items-center justify-between gap-4 py-4">
+            <div className="wv-container flex items-center justify-between gap-4 py-4 [@media(max-height:17.5rem)]:py-1">
               {/* A board on its own has nothing beside it: its name stands here, and the room goes to the board. */}
               <p className="t-meta min-w-0 text-platinum" aria-live="polite">{single ? current.caption : `Image ${index + 1} of ${items.length}`}</p>
               <button type="button" onClick={close} className="inline-flex min-h-11 items-center gap-2 px-2">
@@ -248,8 +253,17 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
                     </div>
                   </figure>
                 )) : items.map((item, i) => (
-                  <figure key={item.image} className="flex h-full w-full shrink-0 flex-col items-center justify-center gap-4 px-[var(--wv-margin)]" aria-hidden={i !== index} inert={i !== index}>
-                    <div className="relative min-h-0 w-full max-w-6xl flex-1">
+                  <figure
+                    key={item.image}
+                    className={cn('flex h-full w-full shrink-0 flex-col items-center gap-4 px-[var(--wv-margin)]', scrolls && i === index ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden')}
+                    aria-hidden={i !== index}
+                    inert={i !== index}
+                    tabIndex={scrolls && i === index ? 0 : undefined}
+                    role={scrolls && i === index ? 'group' : undefined}
+                    aria-label={scrolls && i === index ? item.caption : undefined}
+                  >
+                    {/* The picture takes what the caption leaves, and never less than half the room. */}
+                    <div className="relative min-h-[50cqh] w-full max-w-6xl flex-1 [@media(max-height:17.5rem)]:min-h-[100cqh]">
                       <ResponsiveImage id={item.image} sizes="100vw" fit="contain" className="h-full !bg-transparent" aspect="auto" />
                     </div>
                     <figcaption className="t-small text-platinum max-w-[70ch] text-center">{item.caption}</figcaption>
@@ -257,7 +271,7 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
                 ))}
               </div>
             </div>
-            {single ? null : <div className="wv-container flex items-center justify-between gap-4 py-5">
+            {single ? null : <div className="wv-container flex items-center justify-between gap-4 py-5 [@media(max-height:17.5rem)]:py-1">
               {/* aria-disabled, not disabled: a disabled button drops the focus, and the arrow keys with it. */}
               <button type="button" onClick={() => goTo(index - 1)} aria-disabled={index === 0} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <Icon as={ArrowLeft} size={20} /> <span className="t-small">Previous</span>

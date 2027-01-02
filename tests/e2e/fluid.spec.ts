@@ -140,6 +140,8 @@ test('a board is never smaller full screen than in the page, can be enlarged wit
     const board = page.getByRole('button', { name: /^Open image 1 of 1/ }).first();
     await board.scrollIntoViewIfNeeded();
     await expect(page.locator('figure').filter({ has: board })).toContainText('storyboard. Select to open it full screen.');
+    // The board in the page has arrived: measured before that, it has no shape to compare with.
+    await expect.poll(() => board.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
     const inPage = await board.locator('img').evaluate(drawn);
     await board.click();
     const viewer = page.getByRole('dialog');
@@ -235,4 +237,55 @@ test('the picture in the viewer can be swiped with a mouse too: sideways to the 
   await page.getByRole('button', { name: /^Open image 1 of 1/ }).first().click();
   await drag(0, 40);
   await expect(viewer).toBeHidden();
+});
+
+test('in a very low window the viewer still shows the picture, and its caption is scrolled to', async ({ page }) => {
+  // 320 by 256 is a 1280 by 1024 screen with the page enlarged four times.
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto('/work/paul-mnisi-the-culture-connector', { waitUntil: 'load' });
+  await page.getByRole('button', { name: /^Open image 1 of 6/ }).evaluate((b: HTMLElement) => b.click());
+  const viewer = page.getByRole('dialog');
+  const room = (await page.getByTestId('gallery-viewport').boundingBox())!;
+  for (let i = 1; i <= 6; i++) {
+    await expect(viewer.getByText(`Image ${i} of 6`)).toBeVisible();
+    const shown = viewer.locator('figure:not([inert])');
+    const picture = (await shown.locator('img').boundingBox())!;
+    expect(picture.height, `picture ${i}`).toBeGreaterThanOrEqual(room.height - 1);
+    expect(picture.height, `picture ${i}`).toBeGreaterThan(100);
+    // The caption is below the picture, inside a part that scrolls and can take the keyboard's focus.
+    await expect(shown).toHaveAttribute('tabindex', '0');
+    expect(await shown.evaluate((f) => f.scrollHeight > f.clientHeight && getComputedStyle(f).overflowY === 'auto')).toBe(true);
+    if (i < 6) await page.keyboard.press('ArrowRight');
+  }
+});
+
+test('at ordinary sizes the viewer is as it was: the whole caption under the picture, nothing to scroll', async ({ page }) => {
+  for (const [width, height] of [[1280, 800], [390, 844], [844, 390], [568, 320]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/work/paul-mnisi-the-culture-connector', { waitUntil: 'load' });
+    await page.getByRole('button', { name: /^Open image 1 of 6/ }).evaluate((b: HTMLElement) => b.click());
+    const shown = page.getByRole('dialog').locator('figure:not([inert])');
+    await expect(shown).toBeVisible();
+    const size = `${width}x${height}`;
+    expect(await shown.evaluate((f) => [f.scrollHeight - f.clientHeight, f.getAttribute('tabindex'), getComputedStyle(f).overflowY]), size).toEqual([0, null, 'hidden']);
+    const room = (await page.getByTestId('gallery-viewport').boundingBox())!;
+    const caption = (await shown.locator('figcaption').boundingBox())!;
+    expect(caption.y + caption.height, size).toBeLessThanOrEqual(room.y + room.height + 0.5);
+    await expect(page.getByTestId('gallery-viewport'), size).toHaveCSS('touch-action', 'pinch-zoom');
+  }
+});
+
+test('the focus ring can be seen in a viewer opened from a light part of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'load' });
+  const opener = page.getByRole('button', { name: /^Open image 1 of 1/ }).first();
+  expect(await opener.evaluate((b) => b.closest('[data-surface]')?.getAttribute('data-surface'))).toBe('light');
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  const close = page.getByRole('dialog').getByRole('button', { name: 'Close' });
+  await expect(close).toBeFocused();
+  // Gold on the viewer's Onyx ground; it was Onyx on Onyx.
+  await expect(close).toHaveCSS('outline-color', 'rgb(198, 161, 106)');
+  await expect(close).toHaveCSS('outline-style', 'solid');
 });

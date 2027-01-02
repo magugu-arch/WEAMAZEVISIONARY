@@ -353,8 +353,8 @@ export function StandaloneEdition({ generatedOn, preview }: { generatedOn: strin
                   <div data-parallax-text="self" data-parallax-near="">
                     <p className="t-meta text-2">{pad2(i + 1)}</p><h3 className="t-h3 mt-3">{s.name}</h3>
                     <p className="t-small text-2 mt-3">{s.purpose}</p>
-                    <p className="t-small mt-4"><span className="t-label text-2 mr-2">Output</span>{s.output}</p>
-                    <p className="t-small mt-2"><span className="t-label text-2 mr-2">Gate</span>{s.gate}</p>
+                    <p className="t-small mt-4"><span className="t-label text-2 mr-1">Output</span>{' '}{s.output}</p>
+                    <p className="t-small mt-2"><span className="t-label text-2 mr-1">Gate</span>{' '}{s.gate}</p>
                   </div>
                 </li>
               ))}

@@ -6,6 +6,7 @@ import type { EnquiryAccepted, IntentOption, ProjectStepId } from '@shared/enqui
 import { isValidTimeZone, prettyZone, timeZoneOptions } from '@shared/timezone';
 import { Container, Section } from '@/components/layout/Section';
 import { Checkbox, ChoiceGroup, ErrorSummary, Honeypot, SelectField, TextArea, TextField } from '@/components/forms/Field';
+import { useFormErrors } from '@/components/forms/useFormErrors';
 import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Alert } from '@/components/ui/Alert';
 import { AppLink } from '@/components/ui/AppLink';
@@ -90,7 +91,7 @@ export default function ProjectBuilderPage() {
   const [sentTo, setSentTo] = useState('');
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [meta, setMeta] = useState<{ idempotencyKey: string; startedAt: number } | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { errors, setErrors, answerChanged, beside } = useFormErrors();
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Exclude<ApiResult<EnquiryAccepted>, { ok: true }> | null>(null);
   const [honeypot, setHoneypot] = useState('');
@@ -158,17 +159,21 @@ export default function ProjectBuilderPage() {
     setErrors(errs);
     focusNext.current = Object.keys(errs).length ? 'errors' : 'heading';
     setParams((p) => { const n = new URLSearchParams(p); n.set('step', id); n.delete('service'); return n; });
-  }, [setParams]);
+  }, [setParams, setErrors]);
 
   // Once the new step or the confirmation is on screen, also when Back or a link leads there.
   useEffect(() => {
-    const target = focusNext.current ?? (wasSent.current !== Boolean(sent) ? 'heading' : null);
+    const sentChanged = wasSent.current !== Boolean(sent);
+    const target = focusNext.current ?? (sentChanged ? 'heading' : null);
     focusNext.current = null;
     wasSent.current = Boolean(sent);
     if (target === 'errors') document.getElementById('error-summary')?.focus();
     else if (target === 'heading') {
       (document.getElementById('confirmation-title') ?? headingRef.current)?.focus({ preventScroll: true });
       window.scrollTo({ top: 0 });
+      // Back from the confirmation: the browser then restores the place the form was left at,
+      // which would put the heading just focused under the header. The top is taken once more.
+      if (sentChanged) requestAnimationFrame(() => { if (mounted.current) window.scrollTo({ top: 0 }); });
     }
     if (justSent.current) {
       // Behind the confirmation, everything is ready for another brief.
@@ -181,8 +186,11 @@ export default function ProjectBuilderPage() {
     }
   }, [location.key, sent]);
 
-  const patch = <K extends keyof Draft>(k: K, v: Partial<Draft[K]> | Draft[K]) =>
-    setDraft((d) => ({ ...d, [k]: typeof v === 'object' && !Array.isArray(v) && v !== null ? { ...(d[k] as object), ...(v as object) } : v }));
+  const patch = <K extends keyof Draft>(k: K, v: Partial<Draft[K]> | Draft[K]) => {
+    const part = typeof v === 'object' && !Array.isArray(v) && v !== null;
+    setDraft((d) => ({ ...d, [k]: part ? { ...(d[k] as object), ...(v as object) } : v }));
+    if (part) answerChanged(...Object.keys(v as object).map((field) => `${k}.${field}`));
+  };
 
   const showErrors = (errs: Record<string, string>) => {
     setErrors(errs);
@@ -247,7 +255,8 @@ export default function ProjectBuilderPage() {
   // Someone enquiring as an individual has answered the question about an organisation.
   const answered = (k: string) => k === 'context.organisation' && draft.context.isIndividual;
   const shown = Object.fromEntries(Object.entries(errors).filter(([k]) => !answered(k) && (k.includes('.') ? k.startsWith(`${step.id}.`) : step.id === 'review')));
-  const e = (k: string) => shown[k];
+  // Beside a field, only until its answer changes; the box at the top keeps its list until Continue or Send.
+  const e = (k: string) => (k in shown ? beside(k) : undefined);
   return (
     <>
       <PageHeader eyebrow="Start a Project" title="Tell us what you want to make." intro="Six short steps. You can go back and change any answer, and nothing is sent until you review it. “Not sure yet” is always a good answer." />
@@ -401,7 +410,7 @@ function Review({ draft, onEdit, consent, onConsent, consentError }: { draft: Dr
             </button>
           </div>
           <dl className="mt-4 space-y-3">
-            {r.items.map(([k, v]) => <div key={k} className="grid gap-1 md:grid-cols-[10rem_1fr] md:gap-6"><dt className="t-small text-2">{k}</dt><dd className="whitespace-pre-line break-words">{v}</dd></div>)}
+            {r.items.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,1fr)] gap-1 md:grid-cols-[10rem_minmax(0,1fr)] md:gap-6"><dt className="t-small text-2">{k}</dt><dd className="whitespace-pre-line [overflow-wrap:anywhere]">{v}</dd></div>)}
           </dl>
         </section>
       ))}

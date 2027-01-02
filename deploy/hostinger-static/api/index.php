@@ -48,8 +48,12 @@ function wv_config(): array
         if (is_array($over)) $cfg = array_replace($cfg, $over);
     }
     // A stray space around an address makes it unreadable, and would stop every email without a word.
+    // A setting that is not text at all (two addresses written as a PHP list) is kept as a
+    // value no address can match: the log then names the cause and enquiries are still saved.
     foreach (['operator_email', 'mail_from', 'mail_from_name'] as $key) {
-        if (isset($cfg[$key]) && is_string($cfg[$key])) $cfg[$key] = trim($cfg[$key]);
+        $value = $cfg[$key] ?? '';
+        if (is_string($value) || is_int($value) || is_float($value)) $cfg[$key] = trim((string) $value);
+        else $cfg[$key] = $value === null || $value === false || $key === 'mail_from_name' ? '' : '(not text)';
     }
     return $cfg;
 }
@@ -86,7 +90,9 @@ function wv_route(array $cfg): void
 
     if ($path === '/api/health') {
         // "storage" tells the owner at a glance whether enquiries can be saved.
-        wv_json(200, ['ok' => true, 'time' => gmdate('Y-m-d\TH:i:s\Z'), 'forms' => 'php', 'storage' => wv_data_dir($cfg) !== null ? 'ok' : 'unavailable']);
+        $dir = wv_data_dir($cfg);
+        if ($dir !== null) wv_rate_sweep($dir, time());
+        wv_json(200, ['ok' => true, 'time' => gmdate('Y-m-d\TH:i:s\Z'), 'forms' => 'php', 'storage' => $dir !== null ? 'ok' : 'unavailable']);
     }
     if ($path === '/api/enquiries') {
         if ($method !== 'POST') wv_fail(405, 'rejected', 'Method not allowed.', [], ['Allow: POST']);
@@ -103,9 +109,10 @@ function wv_route(array $cfg): void
     if ($path === '/api/booking/config') {
         // Asked for on every visit to Book a call, so a studio email that failed to send is
         // tried again here too, after the reply, and need not wait for the next enquiry.
-        wv_json(200, ['mode' => 'unavailable', 'provider' => 'none', 'meetingTypes' => []], [], static function () use ($cfg): void {
-            $dir = wv_mail_configured($cfg) ? wv_data_dir($cfg) : null;
-            if ($dir !== null) wv_outbox_flush($dir, $cfg, 1);
+        $dir = wv_data_dir($cfg);
+        if ($dir !== null) wv_rate_sweep($dir, time());
+        wv_json(200, ['mode' => 'unavailable', 'provider' => 'none', 'meetingTypes' => []], [], static function () use ($cfg, $dir): void {
+            if ($dir !== null && wv_mail_configured($cfg)) wv_outbox_flush($dir, $cfg, 1);
         });
     }
     if (strpos($path, '/api/booking/') === 0) {

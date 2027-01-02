@@ -414,7 +414,7 @@ Use this when the site runs on ordinary Hostinger web hosting, uploaded through 
 - **The studio is emailed** the whole enquiry with the hosting's own mail service, with Reply set to the sender. Text typed into the form can never add recipients or change the email's headers. If the mail service is down, the enquiry is still saved and the email is retried automatically (from 5 minutes up to every 6 hours, 12 times), whenever the next visitor opens the Book a call page or sends a form. On the Book a call page the retry runs after the page's own answer has gone out. When a form is sent, that send first retries at most one earlier email and then replies, so a visitor waits longer only if the mail service itself is slow to answer.
 - **Book a call** shows "Online scheduling is not connected yet" and offers the call request form, as on the Node server without a scheduling provider.
 - **Not available on this hosting:** a confirmation email to the visitor (sending mail to addresses typed by strangers would let the form be abused), the CRM webhook and online scheduling. The success messages say only what is true.
-- **Visitor addresses** are never written down: the spam limits keep a keyed fingerprint for at most about an hour.
+- **Visitor addresses** are never written down: the spam limits keep a keyed fingerprint only while it is counting (ten minutes as set). It is deleted at the first enquiry, Book a call visit or health check after that; on a site nobody visits it stays until the next visit.
 
 ### Upload
 

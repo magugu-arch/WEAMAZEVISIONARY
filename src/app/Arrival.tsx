@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 import { initReveal } from '@/lib/reveal';
 import { initParallaxFallback } from '@/lib/parallax';
-import { arrive, rememberPlaces, settle } from '@/lib/scroll-memory';
+import { arrive, holdPlace, rememberPlaces, settle } from '@/lib/scroll-memory';
 import type { Opened } from '@/lib/scroll-memory';
 
 /**
@@ -24,10 +24,12 @@ export function Arrival({ openedOn, announce }: { openedOn: Opened; announce: (t
   const navigation = useNavigationType();
   const seen = useRef(openedOn);
   const last = useRef<typeof location | null>(null);
+  const letGo = useRef(() => {});
 
   useBeforePaint(() => {
     if (last.current === location) return; // the same page, back from behind a loading state
     last.current = location;
+    letGo.current(); // a place still being held belongs to the page before
     const section = () => (location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null);
     const place = arrive(location);
     const newPage = seen.current.path !== location.pathname;
@@ -35,7 +37,11 @@ export function Arrival({ openedOn, announce }: { openedOn: Opened; announce: (t
     seen.current = { path: location.pathname, hash: location.hash };
     if (navigation === 'POP') { // Back, Forward, a plain #link, or the first page
       if (sameEntry) { /* the first page, or only its filters or step changed */ }
-      else if (place !== undefined) window.scrollTo({ top: place, left: 0, behavior: 'instant' as ScrollBehavior });
+      else if (place !== undefined) {
+        window.scrollTo({ top: place, left: 0, behavior: 'instant' as ScrollBehavior });
+        // The browser's own restoring goes to the #section of the address a frame later.
+        if (location.hash) letGo.current = holdPlace(place);
+      }
       else if (newPage) section()?.scrollIntoView();
     } else if (location.hash) {
       section()?.scrollIntoView();
@@ -47,6 +53,8 @@ export function Arrival({ openedOn, announce }: { openedOn: Opened; announce: (t
     if (!newPage) return; // a link within the page: focus stays with the section it opened
     // Metadata (and the content it depends on) loads on demand, keeping it out of the initial bundle.
     import('@/lib/seo').then(({ applyHead, resolveMeta }) => {
+      // The page did not arrive: its message (ErrorBoundary) holds the title and has said so.
+      if (document.querySelector('main [data-route-problem]')) return;
       const meta = resolveMeta(location.pathname);
       applyHead(meta);
       announce(meta.title);
@@ -59,6 +67,7 @@ export function Arrival({ openedOn, announce }: { openedOn: Opened; announce: (t
   }, [location, navigation, announce]);
 
   useEffect(rememberPlaces, []);
+  useEffect(() => () => letGo.current(), []);
 
   useEffect(() => {
     let stopParallax = () => {};

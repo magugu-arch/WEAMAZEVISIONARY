@@ -198,9 +198,13 @@ describe('content integrity', () => {
     expect(JSON.stringify({ ...f, permission: undefined }).toLowerCase()).not.toMatch(/\baward|\bclient\b|\broi\b|\b4k\b|\d+ ?%/);
   });
   it('contains no banned claims in service copy', () => {
-    const text = JSON.stringify(services).toLowerCase();
+    // One question names such a claim in order to answer "no": it is taken out first, and then each phrase is looked for by itself.
+    const asked = 'can you guarantee first place on google';
+    const all = JSON.stringify(services).toLowerCase();
+    expect(all).toContain(asked);
+    const text = all.replaceAll(asked, '');
     for (const banned of ['best in the world', 'award-winning', 'guaranteed results', 'first place on google', 'cutting-edge', 'revolutionary', 'game-changing']) {
-      expect(text.includes(banned) && !text.includes('can you guarantee first place on google')).toBe(false);
+      expect(text, banned).not.toContain(banned);
     }
   });
 });

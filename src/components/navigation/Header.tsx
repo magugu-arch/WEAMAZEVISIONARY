@@ -32,6 +32,10 @@ export function Header({ overlay }: { overlay: boolean }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // A link in the Services panel is hidden with the panel it is in, and the keyboard's place would
+  // go with it. The place is given to the Services button first; on another page the new heading takes it.
+  const leaveMenu = () => { menuBtn.current?.focus({ preventScroll: true }); setMenuOpen(false); };
+
   // Close menus on every move, including a link to the page already open.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync UI with navigation
@@ -110,12 +114,12 @@ export function Header({ overlay }: { overlay: boolean }) {
                       <div className="col-span-3">
                         <p className="t-label text-platinum">Services</p>
                         <p className="t-display-3 mt-4">One studio, eight capabilities.</p>
-                        <AppLink to="/services" onClick={() => setMenuOpen(false)} className="mt-6 inline-flex min-h-11 items-center border-b border-gold pb-0.5 font-medium">All services</AppLink>
+                        <AppLink to="/services" onClick={leaveMenu} className="mt-6 inline-flex min-h-11 items-center border-b border-gold pb-0.5 font-medium">All services</AppLink>
                       </div>
                       <ul role="list" className="col-span-9 grid grid-cols-2 gap-x-6">
                         {publishedServices.map((s) => (
                           <li key={s.slug} className="border-t border-[color-mix(in_srgb,var(--color-ivory)_12%,transparent)]">
-                            <AppLink to={`/services/${s.slug}`} onClick={() => setMenuOpen(false)} className="group flex gap-4 py-4">
+                            <AppLink to={`/services/${s.slug}`} onClick={leaveMenu} className="group flex gap-4 py-4">
                               <ServiceIcon slug={s.slug} size={24} className="mt-0.5 text-gold" />
                               <span>
                                 <span className="block font-medium group-hover:underline group-hover:underline-offset-4">{s.name}</span>

@@ -24,6 +24,8 @@
   :focus { outline: none; }
   :focus-visible { outline: var(--wv-focus); outline-offset: 3px; }
   [data-surface="light"] :focus-visible { outline-color: var(--color-onyx); }
+  /* A viewer opened from a light section stands on a dark ground of its own: an Onyx ring could not be seen there. */
+  [data-surface="light"] :is(dialog, dialog *):focus-visible { outline-color: var(--color-gold); }
   /* A new page's heading receives focus for screen readers. It is not a control, and Safari framed it after a tap. */
   main h1[tabindex="-1"] { outline: none; }
 
@@ -50,6 +52,40 @@
 .skip-link:focus-visible { transform: none; outline-color: var(--color-ivory); }
 @media print { .skip-link { display: none; } } /* a fixed element is printed on every sheet */
 
+/* ---- On paper ----
+   Browsers leave the dark grounds off the sheet and only half-darken the light text: the
+   main text came out pale grey (2.7:1), paler than the secondary text. On paper the sheet is
+   white and the ink dark in every band, as on the site's light surfaces (CI §15): Onyx for
+   text, Graphite for secondary text, and Gold never as text. */
+@media print {
+  /* A colour or a height that is on its way from its screen value would be printed half-way there. */
+  *, *::before, *::after { transition: none !important; }
+  body, .surface-dark, .surface-raised, .surface-light { background: #fff !important; }
+  body, .surface-dark, .surface-raised {
+    color: var(--color-onyx);
+    --text-2: var(--color-graphite); --error: var(--color-error-on-light);
+    --rule: color-mix(in srgb, var(--color-onyx) 16%, transparent); --rule-strong: color-mix(in srgb, var(--color-onyx) 34%, transparent);
+  }
+  [class*="text-ivory"], [class*="text-gold"], .text-accent { color: var(--color-onyx) !important; }
+  [class*="text-platinum"] { color: var(--color-graphite) !important; }
+  .prose-wv li::marker { color: var(--color-graphite); }
+  /* Dark fills would swallow the dark ink where a browser is told to print backgrounds. */
+  [class*="bg-onyx"], .wv-glass { background: transparent !important; }
+  .btn-primary { background: transparent !important; color: var(--color-onyx) !important; outline: 1px solid; }
+  svg path[fill="var(--color-ivory)"] { fill: var(--color-onyx); }
+  /* (The Play, Pause and enlarge controls that lie over films and pictures are left off the sheet: print:hidden.) */
+  /* A film's cover picture is a background, which browsers leave off the sheet: it is printed, not an empty frame. */
+  video { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* A closed answer cannot be opened on paper: every answer is printed. */
+  [data-disclosure] { grid-template-rows: 1fr !important; opacity: 1 !important; }
+  /* The washes that keep words legible over the opening film have nothing to do on a white sheet,
+     and the header, now in dark ink, must not lie over the film: the film begins below it. */
+  [data-hero-film] > [aria-hidden="true"], [data-header-scrim] { display: none; }
+  [data-hero-film] { margin-top: var(--wv-header-h); }
+}
+/* From desktop width the opening words lie on the film. On a sheet that wide the film makes room for them. */
+@media print and (min-width: 64rem) { [data-hero-film] { display: none; } }
+
 /* Long-form editorial prose */
 .prose-wv { max-width: 68ch; }
 .prose-wv > * + * { margin-top: 1.1em; }
@@ -69,6 +105,8 @@
 @media (forced-colors: active) {
   :focus-visible { outline-color: Highlight; }
   .btn-primary { border: 1px solid ButtonText; } /* its fill, which gives it its shape, is taken away */
+  /* A chosen filter, day or time is told apart by its fill alone: it takes the theme's colours for "selected". */
+  button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
   /* The wash under the header over the hero film is taken away too, so the header gets a ground of its own. */
   header:has(> [data-header-scrim]) { background: Canvas; }
   /* The wordmark's Ivory letters follow the theme, as the surface behind them does. */

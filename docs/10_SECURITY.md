@@ -17,7 +17,7 @@ What protects the site today, what was tested, and what the owner should set up 
 | Faked visitor addresses | Only addresses added by trusted proxies are used (`TRUST_PROXY_HOPS`); the visitor-written part of `X-Forwarded-For` is ignored | `client-ip.test.ts` |
 | Oversized requests | Bodies over 64 KB are refused with 413 before they are read in full | `robustness.spec.ts` |
 | Slow-connection attacks | Headers must arrive within 66 s and the whole request within 120 s; at most 100 headers | server settings |
-| Path traversal and file leaks | Only files inside `dist/client` are served; `..`, encoded traversal, dotfiles, source and data folders return 404 | `robustness.spec.ts` |
+| Path traversal and file leaks | Only files inside `dist/client` are served; `..`, encoded traversal, dotfiles (all but `/.well-known/`), the build's own records (`/.vite/`, `/redirects.json`), source and data folders return 404 | `robustness.spec.ts`, `static-files.test.ts` |
 | Malformed addresses | Answered with 400; no request can crash the server | `robustness.spec.ts` |
 | Information leaks | No `X-Powered-By`; errors never include internals; the public health check says only “ok”; no source maps | `api.test.ts` |
 | Tampered booking webhooks | HMAC signatures with timestamps and replay protection | `api.test.ts` |
@@ -42,7 +42,7 @@ The live site is served as plain files with a small PHP program for the forms (`
 
 - **The offline file** is sent with its own, stricter policy as the header (the one written inside it, plus the ban on framing) in place of the site's policy, rather than with no policy header as on the Node.js server.
 - **The same:** every security header (sent by `.htaccess`, built from `shared/security.ts`), Subresource Integrity, the `<meta>` policies, and all the form protections: same-site checks, the honeypot, the minimum fill time, 5 sends per visitor in 10 minutes, one-off keys against double sends, and the 64 KB limit. A case-by-case comparison (`scripts/compare-form-servers.mjs`, 71 cases on 1 January 2027) confirms the PHP program accepts and refuses exactly what the Node.js server does.
-- **Enquiries** are saved in a `weamaze-visionary-data` folder next to `public_html`, outside the website, as files only the hosting account can read. Visitor addresses are never written down: the limits keep a keyed fingerprint for about an hour.
+- **Enquiries** are saved in a `weamaze-visionary-data` folder next to `public_html`, outside the website, as files only the hosting account can read. Visitor addresses are never written down: the limits keep a keyed fingerprint only while it is counting, ten minutes as set. It is deleted at the first enquiry, Book a call visit or health check after that.
 - **Email** is sent by the hosting's own mail service. Nothing typed into a form can add recipients or change an email's headers (tested with injected headers in every field). No API keys are involved, so there are no secrets on this hosting.
 - **An extra limit** of 60 sends an hour for the whole site protects the inbox and the hosting from a flood that comes from many addresses.
 - **Not available:** policy reports (`/api/csp-report` accepts them but there is nowhere to log them; the policy is still enforced by the browser), signed booking webhooks and the CRM link.

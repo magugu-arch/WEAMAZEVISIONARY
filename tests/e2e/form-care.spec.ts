@@ -16,7 +16,7 @@ async function fillContact(page: Page, message: string) {
   await page.getByRole('checkbox', { name: /I agree/ }).check({ force: true });
 }
 
-async function fillBrief(page: Page) {
+async function fillBrief(page: Page, channels = '') {
   await page.goto('/start-a-project?service=websites-digital-experiences');
   await expect(page.getByRole('checkbox', { name: /Websites & Digital Experiences/ })).toBeChecked();
   const next = () => page.getByRole('button', { name: 'Continue' }).click();
@@ -26,6 +26,7 @@ async function fillBrief(page: Page) {
   await next();
   await page.getByRole('checkbox', { name: 'Landing pages' }).check({ force: true });
   await page.getByLabel('Systems to integrate').fill('CRM');
+  if (channels) await page.getByLabel('Channels or platforms').fill(channels);
   await next();
   await page.getByRole('radio', { name: 'Not sure yet' }).first().check({ force: true });
   await next();
@@ -305,6 +306,34 @@ test('after sending: focus, Back and every link to the brief behave', async ({ p
   await expect(page.getByRole('checkbox', { name: /Websites & Digital Experiences/ })).not.toBeChecked(); // a new brief, not the sent one
 });
 
+test('Back from the confirmation opens the first step at its top, not where the form was left', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await fillBrief(page);
+  await page.getByRole('checkbox', { name: /I agree/ }).check({ force: true });
+  const send = page.getByRole('button', { name: 'Send brief' });
+  await send.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100); // the form is left well down the page
+  await send.click();
+  await expect(page.getByRole('heading', { level: 1, name: /Your brief is with us/ })).toBeFocused();
+  await page.goBack();
+  const heading = page.getByRole('heading', { level: 2, name: 'What would you like to make?' });
+  await expect(heading).toBeFocused();
+  await page.waitForTimeout(400); // the browser's own restoring has had its turn
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const header = (await page.locator('header').first().boundingBox())!;
+  expect((await heading.boundingBox())!.y).toBeGreaterThan(header.y + header.height); // in view, not under the header
+});
+
+test('a long link in an answer wraps on a small phone: the review and its Send button stay on the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await fillBrief(page, 'https://www.instagram.com/examplelogisticssouthafrica/');
+  await expect(page.getByText('https://www.instagram.com/examplelogisticssouthafrica/')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const send = (await page.getByRole('button', { name: 'Send brief' }).boundingBox())!;
+  expect(send.x).toBeGreaterThanOrEqual(0);
+  expect(send.x + send.width).toBeLessThanOrEqual(320);
+});
+
 test('someone who moves on while a brief is being sent is not brought back', async ({ page }) => {
   await fillBrief(page);
   await page.getByRole('checkbox', { name: /I agree/ }).check({ force: true });
@@ -370,6 +399,7 @@ test('the error box’s links reach the control itself, on screen', async ({ pag
   await expect(send).toBeEnabled();
   await send.click();
   const consent = page.locator('input[name="consent"]');
+  await expect(page.locator('#error-summary')).toBeFocused(); // it takes the focus a frame after Send; a link pressed before that would lose it again
   await page.locator('#error-summary').getByRole('link', { name: /^Consent/ }).press('Enter');
   await expect(consent).toBeFocused();
   await expect(page.locator('label:has(input[name="consent"])')).toBeInViewport({ ratio: 1 });
@@ -379,6 +409,7 @@ test('the error box’s links reach the control itself, on screen', async ({ pag
   await page.setViewportSize({ width: 640, height: 400 });
   await page.goto('/start-a-project', { waitUntil: 'load' });
   await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#error-summary')).toBeFocused();
   await page.locator('#error-summary').getByRole('link', { name: /^Services/ }).press('Enter');
   const first = page.locator('label:has(input[name="services"])').first();
   await expect(first.locator('input')).toBeFocused();
@@ -571,4 +602,57 @@ test('the Contact and Book a call pages promise only what the call request offer
   await noScheduler(page);
   await page.goto('/book-a-call', { waitUntil: 'load' });
   await expect(page.locator('main')).not.toContainText('Times are always shown');
+});
+
+test('an answer that has been put right no longer says it is wrong; the list at the top waits for the next Send', async ({ page }) => {
+  const posts: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST') posts.push(r.url()); });
+  const invalid = (name: string) => page.locator(`main [name="${name}"]`).first().getAttribute('aria-invalid');
+
+  // The contact form.
+  await page.goto('/contact', { waitUntil: 'load' });
+  const send = page.getByRole('button', { name: /^Send/ });
+  await expect(async () => { await send.click(); await expect(page.locator('#error-summary')).toBeVisible({ timeout: 500 }); }).toPass();
+  const box = page.locator('#error-summary');
+  await expect(box).toContainText('4 answers need attention');
+  expect([await invalid('name'), await invalid('email'), await invalid('message'), await invalid('consent')]).toEqual(['true', 'true', 'true', 'true']);
+  const height = (await box.boundingBox())!.height;
+  await page.getByLabel('Your name').fill('Ada Keyboard');
+  expect(await invalid('name')).toBeNull();
+  await expect(page.getByLabel('Your name')).not.toHaveAttribute('aria-describedby', /error/);
+  expect([await invalid('email'), await invalid('message'), await invalid('consent')]).toEqual(['true', 'true', 'true']); // the others still stand
+  await page.getByLabel(/^Email/).fill('ada.keyboard@example.com');
+  await page.getByRole('checkbox', { name: /I agree/ }).check({ force: true });
+  expect([await invalid('email'), await invalid('consent'), await invalid('message')]).toEqual([null, null, 'true']);
+  await expect(page.locator('main p[id$="-error"]')).toHaveCount(1);
+  // The box has not moved the fields: it keeps its list until Send is pressed again.
+  expect((await box.boundingBox())!.height).toBe(height);
+  await expect(box.getByRole('link')).toHaveCount(4);
+  await send.click();
+  await expect(box).toContainText('One answer needs attention');
+  await expect(box).toBeFocused();
+  expect([await invalid('name'), await invalid('email'), await invalid('consent'), await invalid('message')]).toEqual([null, null, null, 'true']);
+
+  // The call request on Book a call.
+  await noScheduler(page);
+  await page.goto('/book-a-call', { waitUntil: 'load' });
+  const ask = page.getByRole('button', { name: /^(Send|Request)/ });
+  await expect(async () => { await ask.click(); await expect(page.locator('#error-summary')).toBeVisible({ timeout: 500 }); }).toPass();
+  expect(await invalid('name')).toBe('true');
+  await page.getByLabel('Your name').fill('Ada Keyboard');
+  expect(await invalid('name')).toBeNull();
+  expect(await invalid('email')).toBe('true');
+
+  // The project brief, second step.
+  await page.goto('/start-a-project?service=websites-digital-experiences', { waitUntil: 'load' });
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Tell us about the context' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('#error-summary')).toBeVisible();
+  const background = page.getByLabel('Background and challenge');
+  await expect(background).toHaveAttribute('aria-invalid', 'true');
+  await background.fill('We are relaunching our services and need a clearer website.');
+  await expect(background).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('textbox', { name: /^Organisation/ })).toHaveAttribute('aria-invalid', 'true');
+  expect(posts.filter((u) => u.includes('/api/enquiries'))).toEqual([]); // nothing was sent
 });

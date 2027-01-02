@@ -69,7 +69,7 @@ export function WatchFilm({ className, onOpenChange, label = 'Watch the film' }:
         data-needs-js
         onClick={show}
         aria-haspopup="dialog"
-        className={cn('t-caption inline-flex min-h-11 items-center gap-2 border border-[color-mix(in_srgb,var(--color-ivory)_30%,transparent)] bg-[color-mix(in_srgb,var(--color-onyx)_82%,transparent)] px-3 text-ivory backdrop-blur-sm transition-[border-color,scale] duration-150 hover:border-ivory active:scale-[0.97] active:duration-0', className)}
+        className={cn('t-caption inline-flex min-h-11 items-center gap-2 border border-[color-mix(in_srgb,var(--color-ivory)_30%,transparent)] bg-[color-mix(in_srgb,var(--color-onyx)_82%,transparent)] px-3 text-ivory backdrop-blur-sm transition-[border-color,scale] duration-150 hover:border-ivory active:scale-[0.97] active:duration-0 print:hidden', className)}
       >
         <Icon as={Play} size={16} />
         <span>{label}</span>

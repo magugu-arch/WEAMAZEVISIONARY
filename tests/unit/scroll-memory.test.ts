@@ -41,6 +41,18 @@ describe('the place a visitor left', () => {
     expect(memory.arrive(page('/work'))).toBe(1700);
   });
 
+  it('is not taken from the first page by a #section entry that was refreshed', () => {
+    // The visit began on /insights (entry 0, left at 500). An article was opened, then a section from
+    // its contents list: a plain #link, named by this module. On a refresh there the router numbers it 0 too.
+    goTo({ ...page('/insights/an-article', '#questions'), state: { wvEntry: 'link-1', idx: 0, wvPlaces: { 'entry-0': 500, b: 0, 'link-1': 2231 } } });
+    memory.noteOpening();
+    expect(memory.arrive(page('/insights/an-article', '#questions'))).toBe(2231);
+    memory.settle(); memory.rememberPlaces();
+    win.scrollY = 2531; win.onscroll!();
+    goTo({ ...page('/insights'), state: { idx: 0 } });
+    expect(memory.arrive(page('/insights'))).toBe(500);
+  });
+
   it('is kept apart for two sections of one page', () => {
     goTo({ ...page('/approach', '#rights'), state: { key: 'c', idx: 2, wvPlaces: { a: 10, c: 900 } } });
     memory.noteOpening();

@@ -157,7 +157,7 @@ export function ErrorSummary({ errors, labels, id = 'error-summary' }: { errors:
   const entries = Object.entries(errors);
   if (!entries.length) return null;
   return (
-    <div id={id} tabIndex={-1} role="alert" aria-labelledby={`${id}-title`} className="border border-error p-5 outline-none focus-visible:outline-2">
+    <div id={id} tabIndex={-1} role="alert" aria-labelledby={`${id}-title`} className="border border-error p-5 outline-none">
       <p id={`${id}-title`} className="flex items-center gap-2 font-medium text-error"><Icon as={AlertCircle} size={18} /> {entries.length === 1 ? 'One answer needs attention' : `${entries.length} answers need attention`}</p>
       <ul className="t-small mt-3 space-y-1.5 pl-6">
         {entries.map(([k, msg]) => (

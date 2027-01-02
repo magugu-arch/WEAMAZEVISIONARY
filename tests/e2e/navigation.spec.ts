@@ -338,6 +338,70 @@ test.describe('Back opens the place that was left', () => {
   });
 });
 
+test('Back to an article section opens the place that was left, in a browser that restores positions itself', async ({ page }) => {
+  // No scrollRestoration = 'manual' here: this is every visitor's browser as it comes.
+  await page.goto('/insights/what-an-ai-creative-studio-does', { waitUntil: 'load' });
+  expect(await page.evaluate(() => window.history.scrollRestoration)).toBe('auto');
+  await page.locator('a[href="#questions"]:visible').first().click();
+  await expect.poll(() => page.locator('#questions').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBeLessThan(200);
+  const section = await y(page);
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), section + 450);
+  await page.waitForTimeout(150);
+  const place = await y(page);
+  expect(place).toBeGreaterThan(section + 300);
+  await page.locator('footer a[href="/cookies"]').first().evaluate((a: HTMLElement) => a.click());
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/#questions$/);
+  await expect.poll(() => y(page)).toBe(place);
+  await page.waitForTimeout(400); // the browser's own jump to the section has had its turn
+  expect(await y(page)).toBe(place);
+  // And the visitor is not held there: the page scrolls on as usual.
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => y(page)).toBeGreaterThan(place + 200);
+});
+
+test('a page that cannot load says so to everyone: its message takes the focus and the tab\'s title', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/privacy', { waitUntil: 'load' });
+  await expect(page).toHaveTitle(/^Privacy/);
+  await context.setOffline(true);
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Studio' }).focus();
+  await page.keyboard.press('Enter');
+  const message = page.getByRole('heading', { level: 1, name: 'This page could not load. Your connection may have dropped.' });
+  await expect(message).toBeFocused({ timeout: 20_000 });
+  await expect(page).toHaveTitle('This page could not load | WeAmaze Visionary');
+  await page.waitForTimeout(500); // nothing that arrives late takes the title back
+  await expect(page).toHaveTitle('This page could not load | WeAmaze Visionary');
+  await context.setOffline(false);
+});
+
+test('Enter on the Services link of the page already open leaves the keyboard on the Services button', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const services = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Services' });
+  for (const [path, href] of [['/services/ai-creative-studio', '/services/ai-creative-studio'], ['/services', '/services']] as const) {
+    await page.goto(path, { waitUntil: 'load' });
+    await expect(async () => { // until the page's script answers
+      await services.focus();
+      await page.keyboard.press('Enter');
+      await expect(services).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+    }).toPass();
+    const link = page.getByRole('navigation', { name: 'Primary' }).locator(`a[href="${href}"]`).last();
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(services).toHaveAttribute('aria-expanded', 'false');
+    await expect(services).toBeFocused(); // not lost to the page behind
+    expect(new URL(page.url()).pathname).toBe(path);
+  }
+  // A link to another page: the new page's heading takes the focus, as before.
+  await services.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('navigation', { name: 'Primary' }).locator('a[href="/services/brand-strategy-creative-direction"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/services\/brand-strategy-creative-direction$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
 test('a page whose code is missing never disturbs the page a visitor has gone on to', async ({ page }) => {
   await page.goto('/work', { waitUntil: 'load' });
   await page.route(/\/assets\/CaseStudyPage-.*\.js$/, (route) => route.fulfill({ status: 404, contentType: 'text/html', body: 'gone' }));

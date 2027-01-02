@@ -3,6 +3,7 @@ import { Mail } from 'lucide-react';
 import { CONTACT_TOPICS, CONTACT_TOPIC_LABELS, contactEnquirySchema, toFieldErrors } from '@shared/enquiry';
 import type { ContactTopic, EnquiryAccepted } from '@shared/enquiry';
 import { Checkbox, ChoiceGroup, ErrorSummary, Honeypot, TextArea, TextField } from '@/components/forms/Field';
+import { useFormErrors } from '@/components/forms/useFormErrors';
 import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Alert } from '@/components/ui/Alert';
 import { AppLink } from '@/components/ui/AppLink';
@@ -37,7 +38,7 @@ const HINTS: Record<ContactTopic, string> = {
 export function RequestComposer({ to }: { to: string }) {
   const [draft, setDraft] = useState<RequestDraft>(EMPTY);
   const [consent, setConsent] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { errors, setErrors, answerChanged, beside } = useFormErrors();
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ApiResult<EnquiryAccepted> | null>(null);
   const [hp, setHp] = useState('');
@@ -63,7 +64,7 @@ export function RequestComposer({ to }: { to: string }) {
     try { sessionStorage.setItem(KEY, JSON.stringify(draft)); } catch { /* storage unavailable */ }
   }, [draft]);
 
-  const set = <K extends keyof RequestDraft>(k: K, v: RequestDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = <K extends keyof RequestDraft>(k: K, v: RequestDraft[K]) => { setDraft((d) => ({ ...d, [k]: v })); answerChanged(k); };
   const mail = mailtoHref(to, draft);
   const announce = (text: string) => { setNote(text); window.setTimeout(() => setNote(''), 6000); };
 
@@ -162,18 +163,18 @@ export function RequestComposer({ to }: { to: string }) {
             onChange={(v) => set('topic', v[0] ?? 'project')}
           />
           <div className="grid gap-8 md:grid-cols-2">
-            <TextField label="Your name" name="name" required autoComplete="name" value={draft.name} onChange={(e) => set('name', e.target.value)} error={errors.name} maxLength={120} />
-            <TextField label="Email" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} value={draft.email} onChange={(e) => set('email', e.target.value)} error={errors.email} maxLength={254} />
+            <TextField label="Your name" name="name" required autoComplete="name" value={draft.name} onChange={(e) => set('name', e.target.value)} error={beside('name')} maxLength={120} />
+            <TextField label="Email" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} value={draft.email} onChange={(e) => set('email', e.target.value)} error={beside('email')} maxLength={254} />
           </div>
           <div className="grid gap-8 md:grid-cols-2">
             <TextField label="Organisation" name="organisation" autoComplete="organization" value={draft.organisation} onChange={(e) => set('organisation', e.target.value)} maxLength={160} />
-            <TextField label="Subject" name="subject" placeholder={`${CONTACT_TOPIC_LABELS[draft.topic]} request`} value={draft.subject} onChange={(e) => set('subject', e.target.value)} error={errors.subject} maxLength={140} />
+            <TextField label="Subject" name="subject" placeholder={`${CONTACT_TOPIC_LABELS[draft.topic]} request`} value={draft.subject} onChange={(e) => set('subject', e.target.value)} error={beside('subject')} maxLength={140} />
           </div>
           {draft.topic === 'partnership' ? (
             <TextArea label="Capability you need" name="capability" rows={3} hint="For example: AI-assisted film production, motion design or web build support." value={draft.capability} onChange={(e) => set('capability', e.target.value)} maxLength={600} />
           ) : null}
-          <TextArea label="Your request" name="message" required rows={8} hint={`${HINTS[draft.topic]} Please keep confidential details for a later conversation.`} value={draft.message} onChange={(e) => set('message', e.target.value)} error={errors.message} maxLength={MAX} count="always" />
-          <Checkbox name="consent" checked={consent} onChange={setConsent} error={errors.consent} label={<>I agree that WeAmaze Visionary may use these details to respond. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
+          <TextArea label="Your request" name="message" required rows={8} hint={`${HINTS[draft.topic]} Please keep confidential details for a later conversation.`} value={draft.message} onChange={(e) => set('message', e.target.value)} error={beside('message')} maxLength={MAX} count="always" />
+          <Checkbox name="consent" checked={consent} onChange={(v) => { setConsent(v); answerChanged('consent'); }} error={beside('consent')} label={<>I agree that WeAmaze Visionary may use these details to respond. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
           {result && !result.ok && result.kind !== 'validation' ? (
             <Alert tone="error" title={conflict ? 'An earlier version was already sent' : 'Your request has not been sent'}>
               <p>{result.message} {conflict ? 'Send it as well if you would like us to have both.' : 'What you wrote is still here.'}</p>

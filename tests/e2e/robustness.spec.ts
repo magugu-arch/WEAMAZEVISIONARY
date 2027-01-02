@@ -36,9 +36,19 @@ test('hostile requests get clean refusals, never a server error', async ({ reque
   expect(big.status()).toBe(413);
   const cross = await request.post(`${origin}/api/enquiries`, { headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, data: '{}' });
   expect(cross.status()).toBe(403);
-  for (const path of ['/.env', '/data/dev', '/server/node.js', '/package.json', '/%2e%2e/%2e%2e/etc/passwd']) {
+  // The build's own records, a second address for a page, and the "not found" page under a name of its own.
+  for (const path of ['/.env', '/data/dev', '/server/node.js', '/package.json', '/%2e%2e/%2e%2e/etc/passwd', '/.vite/manifest.json', '/redirects.json', '/index', '/work/index', '/404', '/work%2f', '/downloads/weamaze-visionary']) {
     expect((await request.get(`${origin}${path}`)).status(), path).toBe(404);
   }
+  const trace = await request.fetch(`${origin}/api/enquiries`, { method: 'TRACE' });
+  expect(trace.status()).toBe(405);
+  // "www." in front of the site's name is sent to the one address, path and query kept; a form post is not.
+  const www = await request.get(`${origin}/work?utm_source=x`, { headers: { host: 'www.weamazevisionary.com' }, maxRedirects: 0 });
+  expect([www.status(), www.headers().location]).toEqual([301, 'https://weamazevisionary.com/work?utm_source=x']);
+  const bare = await request.get(`${origin}/work`, { headers: { host: 'weamazevisionary.com' }, maxRedirects: 0 });
+  expect(bare.status()).toBe(200);
+  const api = await request.get(`${origin}/api/health`, { headers: { host: 'www.weamazevisionary.com' }, maxRedirects: 0 });
+  expect(api.status()).toBe(200);
   expect((await request.get(`${origin}/`)).status()).toBe(200); // still serving
 });
 
@@ -79,11 +89,14 @@ test('the form pages run without a single security-policy violation, on phones a
     const violations: string[] = [];
     await page.exposeFunction('reportViolation', (v: string) => violations.push(v));
     await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => void (window as unknown as { reportViolation: (v: string) => void }).reportViolation(`${e.violatedDirective} ${e.blockedURI}`)));
+    // What production serves: no calendar, so Book a call shows the call request form.
+    await page.route('**/api/booking/config', (r) => r.fulfill({ json: { mode: 'unavailable', provider: 'none', meetingTypes: [] } }));
     for (const path of ['/contact', '/start-a-project', '/book-a-call']) {
       await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
       // Submitting empty runs the validation library, which is where an eval probe would surface.
-      await page.evaluate(() => document.querySelector<HTMLFormElement>('main form')?.requestSubmit());
-      await page.waitForTimeout(300);
+      // A page without its form fails here, and so does one whose validation did not run.
+      await page.locator('main form').first().evaluate((f: HTMLFormElement) => f.requestSubmit());
+      await expect(page.locator('#error-summary'), path).toBeVisible();
     }
     expect(violations, `${viewport.width}px`).toEqual([]);
     await ctx.close();
@@ -154,14 +167,65 @@ test('a picture and a film cover that got no answer are asked for again when the
   // The first requests stay open for ever; a browser would let another one for the same address wait with them.
   await page.route(/\/(images|video)\/.*\.(avif|webp|jpg)/, (r) => (new URL(r.request().url()).search ? r.continue() : undefined));
   await page.goto('/work/digitfms-nothing-moves-unseen', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(1500); // the page's script is running
   const film = page.locator('main video').first();
   const board = page.locator('main img[src*="digitfms-storyboard"]').first();
   const width = () => board.evaluate((i) => (i as HTMLImageElement).naturalWidth);
   const covered = () => film.evaluate((v) => v.style.backgroundImage);
   expect([await width(), await covered()]).toEqual([0, '']);
-  await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await expect.poll(covered, { timeout: 10_000 }).toContain('?again=');
+  // However slow the machine: the connection "returns" until the page's script is there to hear it.
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    expect(await covered()).toContain('?again=');
+  }).toPass({ timeout: 15_000 });
   await board.evaluate((i) => i.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect.poll(width, { timeout: 10_000 }).toBeGreaterThan(0);
+});
+
+test('a copy the visitor already has is not sent again', async ({ request, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  for (const path of ['/work', '/assets/' + (await (await request.get(`${origin}/`)).text()).match(/\/assets\/(index-[^"]+\.css)/)![1], '/video/backyard-720p.mp4']) {
+    const first = await request.head(`${origin}${path}`);
+    expect(first.status(), path).toBe(200);
+    const { etag, 'last-modified': modified, 'cache-control': cache } = first.headers();
+    expect(etag, path).toMatch(/^"[0-9a-f]+-[0-9a-f]+(-br|-gzip)?"$/);
+    const byTag = await request.get(`${origin}${path}`, { headers: { 'if-none-match': etag! } });
+    expect([byTag.status(), (await byTag.body()).length, byTag.headers()['cache-control']], path).toEqual([304, 0, cache]);
+    const byDate = await request.get(`${origin}${path}`, { headers: { 'if-modified-since': modified! } });
+    expect(byDate.status(), path).toBe(304);
+    const changed = await request.head(`${origin}${path}`, { headers: { 'if-none-match': '"another"', 'if-modified-since': modified! } });
+    expect(changed.status(), path).toBe(200); // the tag decides
+  }
+  // The "not found" page is never "unchanged": it must keep its 404.
+  const missing = await request.get(`${origin}/no-such-page`, { headers: { 'if-modified-since': new Date(Date.now() + 86_400_000).toUTCString() } });
+  expect(missing.status()).toBe(404);
+});
+
+test('a film can be asked for in parts: from a place, from its end, and only while it is the same film', async ({ request, baseURL }) => {
+  const film = `${new URL(baseURL!).origin}/video/backyard-720p.mp4`;
+  const whole = await request.head(film);
+  const size = Number(whole.headers()['content-length']);
+  expect(whole.headers()['accept-ranges']).toBe('bytes');
+  const part = async (range: string, more: Record<string, string> = {}) => {
+    const res = await request.get(film, { headers: { range, ...more } });
+    return [res.status(), res.headers()['content-range'] ?? null, (await res.body()).length];
+  };
+  expect(await part('bytes=0-99')).toEqual([206, `bytes 0-99/${size}`, 100]);
+  expect(await part('bytes=-500')).toEqual([206, `bytes ${size - 500}-${size - 1}/${size}`, 500]); // the last 500, not the first 501
+  expect(await part(`bytes=${size - 10}-`)).toEqual([206, `bytes ${size - 10}-${size - 1}/${size}`, 10]);
+  expect(await part(`bytes=${size}-`)).toEqual([416, `bytes */${size}`, 0]);
+  expect(await part('bytes=0-99', { 'if-range': whole.headers().etag! })).toEqual([206, `bytes 0-99/${size}`, 100]);
+  // A part of an older film must not be joined to this one: the whole film is sent.
+  const other = await request.head(film, { headers: { range: 'bytes=0-99', 'if-range': '"an-older-film"' } });
+  expect([other.status(), other.headers()['content-range'] ?? null, other.headers()['content-length']]).toEqual([200, null, String(size)]);
+});
+
+test('captions and the app manifest are sent as what they are', async ({ request, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const captions = await request.get(`${origin}/video/backyard-captions.vtt`);
+  expect(captions.headers()['content-type']).toBe('text/vtt; charset=utf-8');
+  expect(captions.headers()['content-encoding']).toMatch(/^(br|gzip)$/);
+  expect(await captions.text()).toMatch(/^WEBVTT/);
+  const manifest = await request.get(`${origin}/site.webmanifest`);
+  expect(manifest.headers()['cache-control']).toBe('no-cache');
+  expect(manifest.headers()['content-type']).toBe('application/manifest+json; charset=utf-8');
 });

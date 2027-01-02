@@ -106,6 +106,10 @@ test.describe('home and navigation', () => {
     await page.waitForTimeout(3000);
     const playing = await page.locator('video').first().evaluate((v: HTMLVideoElement) => !v.paused);
     expect(playing).toBe(false);
+    // The picture shown in the film's place is the still made for it, and it has arrived.
+    const still = page.locator('section[aria-labelledby="hero-title"] picture img');
+    await expect(still).toHaveCount(1);
+    await expect.poll(() => still.evaluate((i: HTMLImageElement) => `${i.naturalWidth > 0} ${i.currentSrc}`)).toMatch(/^true .*\/studio-film-still-(desktop|mobile)\./);
     await expect(page.getByRole('button', { name: 'Play background film' })).toBeVisible();
     // The full film stays one tap away, with sound, for anyone who chooses it.
     await expect(page.getByRole('button', { name: /^Watch the film/ })).toBeVisible();
@@ -233,7 +237,8 @@ test.describe('booking with the development mock (QA-11, QA-12, QA-13)', () => {
     await expect(page.getByText('Confirmed')).toBeVisible();
     await page.getByRole('button', { name: 'Reschedule' }).click();
     // Move to another day: late in the Tokyo evening the first day can have only the slot just booked.
-    await page.getByRole('group', { name: 'Choose a day' }).getByRole('button').nth(1).click();
+    // The fourth day, which no other test books: they share one mock calendar and run beside this one.
+    await page.getByRole('group', { name: 'Choose a day' }).getByRole('button').nth(3).click();
     await page.locator('fieldset', { hasText: 'Times on' }).getByRole('button').first().click();
     await page.getByRole('button', { name: 'Confirm new time' }).click();
     await expect(page.getByText('Rescheduled. The calendar confirmed the new time.')).toBeVisible();

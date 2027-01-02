@@ -130,7 +130,7 @@ fly certs add weamazevisionary.com
 fly certs add www.weamazevisionary.com
 ```
 
-Fly prints the DNS records to add. Add them at your domain registrar: usually an `A` and an `AAAA` record for `weamazevisionary.com`, and a `CNAME` for `www` pointing to `weamaze-visionary.fly.dev`. To see the addresses again:
+Fly prints the DNS records to add. Add them at your domain registrar: usually an `A` and an `AAAA` record for `weamazevisionary.com`, and a `CNAME` for `www` pointing to `weamaze-visionary.fly.dev`. The site itself sends a visit to `www.weamazevisionary.com` on to `weamazevisionary.com` (the name in `PUBLIC_SITE_URL`), so search engines see one address. To see the addresses again:
 
 ```bash
 fly ips list

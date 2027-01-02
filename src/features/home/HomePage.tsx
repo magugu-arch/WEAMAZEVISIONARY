@@ -212,7 +212,7 @@ function Hero() {
           over a pure-white frame (tests/e2e/legibility.spec.ts). The scrim is static;
           the film drifts behind it and the copy leaves a little ahead of the page.
         */}
-        <div className="relative aspect-square max-h-[56svh] w-full overflow-clip md:aspect-video lg:absolute lg:inset-0 lg:aspect-auto lg:max-h-none">
+        <div data-hero-film="" className="relative aspect-square max-h-[56svh] w-full overflow-clip md:aspect-video lg:absolute lg:inset-0 lg:aspect-auto lg:max-h-none">
           <HeroFilm />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-onyx to-transparent lg:hidden" />
           <div aria-hidden="true" className="wv-hero-scrim-b pointer-events-none absolute inset-0 hidden lg:block" />

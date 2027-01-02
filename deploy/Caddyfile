@@ -27,8 +27,9 @@ www.{$SITE_DOMAIN} {
 	# 	trusted_proxies 173.245.48.0/20 ...
 	# }
 
-	log {
-		output stdout
-		format console
-	}
+	# No access log on purpose. A "log" block here would write every visit down with the
+	# visitor's IP address, and the privacy notice says the address is used only briefly, to
+	# limit abusive form submissions. Caddy's own start-up, certificate and error messages
+	# still appear in "docker compose logs caddy". Turning an access log on is a decision
+	# for the owner, together with the wording of the privacy notice.
 }

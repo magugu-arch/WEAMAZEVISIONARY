@@ -78,12 +78,26 @@ function wv_secret(string $dir): string
 function wv_rate_check(string $dir, string $key, int $max, int $window): array
 {
     $now = time();
+    // Spent fingerprints go first, so none outlives its window by more than the time to the next request.
+    wv_rate_sweep($dir, $now);
     $file = $dir . '/ratelimit/' . substr(hash_hmac('sha256', $key, wv_secret($dir)), 0, 32) . '.json';
-    $fh = @fopen($file, 'c+');
+    $fh = false;
+    // The sweep of another request may delete the file between opening and locking it: a count
+    // written to a deleted file would be lost, so the file is opened again until it is the one on disk.
+    for ($try = 0; $try < 4; $try++) {
+        $fh = @fopen($file, 'c+');
+        if ($fh === false) return ['allowed' => true, 'retryAfter' => 1];
+        flock($fh, LOCK_EX);
+        clearstatcache(true, $file);
+        $open = @fstat($fh);
+        if (is_array($open) && $open['ino'] === @fileinode($file)) break;
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        $fh = false;
+    }
     if ($fh === false) return ['allowed' => true, 'retryAfter' => 1];
     $bucket = null;
     try {
-        flock($fh, LOCK_EX);
         $raw = stream_get_contents($fh);
         $bucket = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
         if (!is_array($bucket) || !isset($bucket['count'], $bucket['resetAt']) || (int) $bucket['resetAt'] <= $now) {
@@ -99,14 +113,31 @@ function wv_rate_check(string $dir, string $key, int $max, int $window): array
         fclose($fh);
     }
     @chmod($file, 0600);
-    if (random_int(1, 40) === 1) wv_rate_sweep($dir, $now);
     return ['allowed' => $bucket['count'] <= $max, 'retryAfter' => max(1, (int) $bucket['resetAt'] - $now)];
 }
 
+/**
+ * Deletes every fingerprint whose time window has passed. Called on each request to the form
+ * handler that counts or may send (an enquiry, a visit to Book a call, the health check), so
+ * a fingerprint is gone at the first of those after its window: ten minutes for a visitor.
+ * A file another request is using at this moment is left for the next sweep.
+ */
 function wv_rate_sweep(string $dir, int $now): void
 {
     foreach ((array) @glob($dir . '/ratelimit/*.json') as $f) {
-        if (is_string($f) && @filemtime($f) < $now - 3700) @unlink($f);
+        if (!is_string($f)) continue;
+        $fh = @fopen($f, 'r');
+        if ($fh === false) continue;
+        try {
+            if (!flock($fh, LOCK_EX | LOCK_NB)) continue;
+            $bucket = json_decode((string) stream_get_contents($fh), true);
+            // Unreadable or empty: a request that has just created it has the lock, so this one is stale.
+            $spent = !is_array($bucket) || !isset($bucket['resetAt']) || (int) $bucket['resetAt'] <= $now;
+            if ($spent) @unlink($f);
+            flock($fh, LOCK_UN);
+        } finally {
+            fclose($fh);
+        }
     }
 }
 

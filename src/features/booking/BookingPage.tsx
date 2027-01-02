@@ -6,6 +6,7 @@ import type { EnquiryAccepted, IntentOption } from '@shared/enquiry';
 import { formatDay, formatTime, prettyZone, timeZoneOptions, zoneLabel } from '@shared/timezone';
 import { Container, Section } from '@/components/layout/Section';
 import { Checkbox, ChoiceGroup, ErrorSummary, Honeypot, SelectField, TextArea, TextField } from '@/components/forms/Field';
+import { useFormErrors } from '@/components/forms/useFormErrors';
 import { NeedsScript } from '@/components/forms/NeedsScript';
 import { Alert } from '@/components/ui/Alert';
 import { AppLink } from '@/components/ui/AppLink';
@@ -90,7 +91,8 @@ function BookingFlow({ config }: { config: BookingConfig }) {
   const [timeZone, setTimeZone] = useState('UTC');
   const [slot, setSlot] = useState<AvailableSlot | null>(null);
   const [form, setForm] = useState({ name: '', email: '', company: '', notes: '', consent: false });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const change = (answer: Partial<typeof form>) => { setForm({ ...form, ...answer }); answerChanged(...Object.keys(answer)); };
+  const { errors, setErrors, answerChanged, beside } = useFormErrors();
   const [stage, setStage] = useState<'choose' | 'details' | 'review'>('choose');
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -185,12 +187,12 @@ function BookingFlow({ config }: { config: BookingConfig }) {
         <form noValidate className="space-y-8" onSubmit={(e) => { e.preventDefault(); toReview(); }}>
           {Object.keys(errors).length ? <ErrorSummary errors={errors} labels={{ name: 'Name', email: 'Email', consent: 'Consent' }} /> : null}
           <div className="grid gap-8 md:grid-cols-2">
-            <TextField label="Your name" name="name" required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
-            <TextField label="Email" name="email" required type="email" inputMode="email" autoComplete="email" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
+            <TextField label="Your name" name="name" required autoComplete="name" value={form.name} onChange={(e) => change({ name: e.target.value })} error={beside('name')} />
+            <TextField label="Email" name="email" required type="email" inputMode="email" autoComplete="email" spellCheck={false} value={form.email} onChange={(e) => change({ email: e.target.value })} error={beside('email')} />
           </div>
-          <TextField label="Organisation" name="company" autoComplete="organization" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-          <TextArea label="Anything we should know beforehand?" name="notes" rows={4} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={1500} />
-          <Checkbox name="consent" checked={form.consent} onChange={(v) => setForm({ ...form, consent: v })} error={errors.consent} label={<>I agree that WeAmaze Visionary may use these details to arrange the call. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
+          <TextField label="Organisation" name="company" autoComplete="organization" value={form.company} onChange={(e) => change({ company: e.target.value })} />
+          <TextArea label="Anything we should know beforehand?" name="notes" rows={4} value={form.notes} onChange={(e) => change({ notes: e.target.value })} maxLength={1500} />
+          <Checkbox name="consent" checked={form.consent} onChange={(v) => change({ consent: v })} error={beside('consent')} label={<>I agree that WeAmaze Visionary may use these details to arrange the call. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-8">
             <button type="button" className="inline-flex min-h-12 items-center font-medium" onClick={() => go('choose')}>Back</button>
             <Button type="submit" icon="arrow">Review</Button>
@@ -205,7 +207,7 @@ function BookingFlow({ config }: { config: BookingConfig }) {
             <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Duration</dt><dd>{meeting.durationMinutes} minutes</dd></div>
             <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Date and time</dt><dd>{formatDay(slot.startAt, timeZone)}, {formatTime(slot.startAt, timeZone)}–{formatTime(slot.endAt, timeZone)} {zoneLabel(slot.startAt, timeZone)}</dd></div>
             <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Time zone</dt><dd>{prettyZone(timeZone)}</dd></div>
-            <div className="grid gap-1 md:grid-cols-[10rem_1fr]"><dt className="text-2">Attendee</dt><dd className="break-words">{form.name} · {form.email}</dd></div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-1 md:grid-cols-[10rem_minmax(0,1fr)]"><dt className="text-2">Attendee</dt><dd className="[overflow-wrap:anywhere]">{form.name} · {form.email}</dd></div>
           </dl>
           <p className="t-small text-2">You will be able to reschedule or cancel using the private link shown after confirmation. The time is checked again with the calendar before it is booked.</p>
           {failure ? <Alert tone="error" title="Nothing has been booked"><p>{failure}</p></Alert> : null}
@@ -244,7 +246,8 @@ const EMPTY_CALL = { name: '', email: '', organisation: '', timeZone: '', window
  */
 export function CallRequestForm() {
   const [form, setForm] = useState(EMPTY_CALL);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const change = (answer: Partial<typeof form>) => { setForm({ ...form, ...answer }); answerChanged(...Object.keys(answer)); };
+  const { errors, setErrors, answerChanged, beside } = useFormErrors();
   const [hp, setHp] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ApiResult<EnquiryAccepted> | null>(null);
@@ -287,20 +290,20 @@ export function CallRequestForm() {
       <Honeypot value={hp} onChange={setHp} />
       {Object.keys(errors).length ? <ErrorSummary errors={errors} labels={{ name: 'Name', email: 'Email', organisation: 'Organisation', timeZone: 'Time zone', windows: 'Preferred times', topic: 'Topic', notes: 'Notes', consent: 'Consent' }} /> : null}
       <div className="grid gap-8 md:grid-cols-2">
-        <TextField label="Your name" name="name" required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} maxLength={120} />
-        <TextField label="Email" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} maxLength={254} />
+        <TextField label="Your name" name="name" required autoComplete="name" value={form.name} onChange={(e) => change({ name: e.target.value })} error={beside('name')} maxLength={120} />
+        <TextField label="Email" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} value={form.email} onChange={(e) => change({ email: e.target.value })} error={beside('email')} maxLength={254} />
       </div>
-      <TextField label="Organisation" name="organisation" autoComplete="organization" value={form.organisation} onChange={(e) => setForm({ ...form, organisation: e.target.value })} error={errors.organisation} maxLength={160} />
-      <SelectField label="Your time zone" name="timeZone" required value={form.timeZone} onChange={(e) => setForm({ ...form, timeZone: e.target.value })} error={errors.timeZone}>
+      <TextField label="Organisation" name="organisation" autoComplete="organization" value={form.organisation} onChange={(e) => change({ organisation: e.target.value })} error={beside('organisation')} maxLength={160} />
+      <SelectField label="Your time zone" name="timeZone" required value={form.timeZone} onChange={(e) => change({ timeZone: e.target.value })} error={beside('timeZone')}>
         {timeZoneOptions(form.timeZone).map((z) => <option key={z} value={z}>{prettyZone(z)}</option>)}
       </SelectField>
-      <ChoiceGroup legend="When could a call work?" name="windows" required multiple columns={3} hint="In your time zone." options={CALL_WINDOWS.map((w) => ({ value: w.id, label: w.label }))} value={form.windows} onChange={(v) => setForm({ ...form, windows: v })} error={errors.windows} />
-      <SelectField label="Topic" name="topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value as IntentOption })}>
+      <ChoiceGroup legend="When could a call work?" name="windows" required multiple columns={3} hint="In your time zone." options={CALL_WINDOWS.map((w) => ({ value: w.id, label: w.label }))} value={form.windows} onChange={(v) => change({ windows: v })} error={beside('windows')} />
+      <SelectField label="Topic" name="topic" value={form.topic} onChange={(e) => change({ topic: e.target.value as IntentOption })}>
         <option value="">Not sure yet</option>
         {INTENT_OPTIONS.filter((o) => o !== 'help-me-define-it').map((o) => <option key={o} value={o}>{serviceName(o)}</option>)}
       </SelectField>
-      <TextArea label="Anything we should know?" name="notes" rows={4} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={2000} />
-      <Checkbox name="consent" checked={form.consent} onChange={(v) => setForm({ ...form, consent: v })} error={errors.consent} label={<>I agree that WeAmaze Visionary may use these details to arrange a call. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
+      <TextArea label="Anything we should know?" name="notes" rows={4} value={form.notes} onChange={(e) => change({ notes: e.target.value })} maxLength={2000} />
+      <Checkbox name="consent" checked={form.consent} onChange={(v) => change({ consent: v })} error={beside('consent')} label={<>I agree that WeAmaze Visionary may use these details to arrange a call. See the <AppLink to="/privacy" className="underline underline-offset-4">privacy notice</AppLink>.</>} />
       {result && !result.ok && result.kind !== 'validation' ? <Alert tone="error" title={conflict ? 'An earlier version was already sent' : 'Your request has not been sent'}><p>{result.message}{conflict ? ' Send it as well if you would like us to have both.' : ''}</p></Alert> : null}
       <Button type="submit" loading={submitting} loadingLabel="Sending…" icon="arrow">{conflict ? 'Send this version' : 'Send call request'}</Button>
     </form>
