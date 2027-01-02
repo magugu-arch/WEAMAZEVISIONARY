@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 
 /**
  * Official artwork only (extracted byte-for-byte from the CI manual — see
- * public/brand/PROVENANCE.md). Colour variants follow CI §05, §08 and §09.
+ * docs/BRAND_ARTWORK_PROVENANCE.md). Colour variants follow CI §05, §08 and §09.
  * Optical weight is chosen by rendered size (CI §10, §13): micro 16–24 px,
  * compact 24–64 px, primary from 64 px.
  */

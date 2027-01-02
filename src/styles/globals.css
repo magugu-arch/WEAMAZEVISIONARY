@@ -70,14 +70,20 @@
   [class*="text-platinum"] { color: var(--color-graphite) !important; }
   .prose-wv li::marker { color: var(--color-graphite); }
   /* Dark fills would swallow the dark ink where a browser is told to print backgrounds. */
-  [class*="bg-onyx"], .wv-glass { background: transparent !important; }
+  [class*="bg-onyx"], .wv-glass { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .btn-primary { background: transparent !important; color: var(--color-onyx) !important; outline: 1px solid; }
   svg path[fill="var(--color-ivory)"] { fill: var(--color-onyx); }
   /* (The Play, Pause and enlarge controls that lie over films and pictures are left off the sheet: print:hidden.) */
   /* A film's cover picture is a background, which browsers leave off the sheet: it is printed, not an empty frame. */
   video { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* The browser's own player bar would be printed across a cover as a grey strip nobody can press. */
+  video::-webkit-media-controls { display: none !important; }
   /* A closed answer cannot be opened on paper: every answer is printed. */
   [data-disclosure] { grid-template-rows: 1fr !important; opacity: 1 !important; }
+  /* Nor can a closed section (a film's script, a transcript, the one-page edition's chapters): what it
+     holds is printed. Browsers that do not know this part open the sections through "beforeprint"
+     (src/app/Layout.tsx, scripts/standalone.mjs). */
+  details::details-content { content-visibility: visible !important; block-size: auto !important; transition: none !important; }
   /* The washes that keep words legible over the opening film have nothing to do on a white sheet,
      and the header, now in dark ink, must not lie over the film: the film begins below it. */
   [data-hero-film] > [aria-hidden="true"], [data-header-scrim] { display: none; }
@@ -98,9 +104,14 @@
 .surface-light .prose-wv li::marker { color: var(--color-graphite); }
 .prose-wv strong { font-weight: 500; }
 
-@media (prefers-contrast: more) {
+/* On a screen only: on paper every band is white, and Ivory would be white ink on it (1.1:1). */
+@media screen and (prefers-contrast: more) {
   .surface-dark, .surface-raised { --text-2: var(--color-ivory); --rule: color-mix(in srgb, var(--color-ivory) 40%, transparent); }
   .surface-light { --text-2: var(--color-onyx); --rule: color-mix(in srgb, var(--color-onyx) 50%, transparent); }
+}
+@media print and (prefers-contrast: more) {
+  body, .surface-dark, .surface-raised, .surface-light { --text-2: var(--color-onyx); --rule: color-mix(in srgb, var(--color-onyx) 50%, transparent); }
+  [class*="text-platinum"] { color: var(--color-onyx) !important; }
 }
 @media (forced-colors: active) {
   :focus-visible { outline-color: Highlight; }

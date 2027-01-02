@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import '@shared/enquiry';
@@ -77,5 +78,18 @@ describe('violation reports', () => {
     const out = cspReports(many);
     expect(out).toHaveLength(5);
     expect(out[0]!.directive).not.toMatch(/\p{Cc}/u);
+  });
+});
+
+describe('the HTTPS front on a VPS (deploy/Caddyfile)', () => {
+  const live = readFileSync('deploy/Caddyfile', 'utf8').split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
+
+  it('writes no visit down: there is no access log', () => {
+    expect(live.match(/^\tlog\b/gm)).toHaveLength(1); // the one for Caddy's own messages, below
+    expect(live).not.toMatch(/\boutput\s+(stdout|stderr|file|net)\b/);
+  });
+
+  it('leaves the visitor\'s address and what the browser sent out of its own error lines', () => {
+    for (const part of ['request>remote_ip', 'request>remote_port', 'request>client_ip', 'request>headers']) expect(live, part).toContain(`${part} delete`);
   });
 });

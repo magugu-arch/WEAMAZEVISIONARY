@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { BUDGET_OPTIONS, INTENT_OPTIONS, projectSteps, TIMEFRAMES, toFieldErrors } from '@shared/enquiry';
 import type { EnquiryAccepted, IntentOption, ProjectStepId } from '@shared/enquiry';
@@ -103,6 +103,8 @@ export default function ProjectBuilderPage() {
   /** What to focus once the step (or the confirmation) now being opened is on screen. */
   const focusNext = useRef<'heading' | 'errors' | null>(null);
   const wasSent = useRef(Boolean(sent));
+  const lastKey = useRef(location.key);
+  const navigation = useNavigationType();
   /** A brief that has just been sent, and the empty one that follows it. */
   const justSent = useRef(false);
   const untouched = useRef<Draft | null>(null);
@@ -164,16 +166,22 @@ export default function ProjectBuilderPage() {
   // Once the new step or the confirmation is on screen, also when Back or a link leads there.
   useEffect(() => {
     const sentChanged = wasSent.current !== Boolean(sent);
-    const target = focusNext.current ?? (sentChanged ? 'heading' : null);
+    // Back or Forward to the address of a step that cannot be shown: after a sent brief every
+    // earlier step is one. The first open step is shown in its place, and the place the browser
+    // kept for that address belongs to the other step.
+    const displaced = lastKey.current !== location.key && navigation === 'POP' && !sent && asked !== stepIndex;
+    lastKey.current = location.key;
+    const target = focusNext.current ?? (sentChanged || displaced ? 'heading' : null);
     focusNext.current = null;
     wasSent.current = Boolean(sent);
     if (target === 'errors') document.getElementById('error-summary')?.focus();
     else if (target === 'heading') {
       (document.getElementById('confirmation-title') ?? headingRef.current)?.focus({ preventScroll: true });
       window.scrollTo({ top: 0 });
-      // Back from the confirmation: the browser then restores the place the form was left at,
-      // which would put the heading just focused under the header. The top is taken once more.
-      if (sentChanged) requestAnimationFrame(() => { if (mounted.current) window.scrollTo({ top: 0 }); });
+      // Back from the confirmation, or to a step that cannot be shown: the browser then restores
+      // the place the form was left at, which would put the heading just focused under the
+      // header. The top is taken once more.
+      if (sentChanged || displaced) requestAnimationFrame(() => { if (mounted.current) window.scrollTo({ top: 0 }); });
     }
     if (justSent.current) {
       // Behind the confirmation, everything is ready for another brief.
@@ -184,7 +192,7 @@ export default function ProjectBuilderPage() {
       setMeta({ idempotencyKey: newIdempotencyKey(), startedAt: Date.now() });
       setSubmitting(false);
     }
-  }, [location.key, sent]);
+  }, [location.key, sent, navigation, asked, stepIndex]);
 
   const patch = <K extends keyof Draft>(k: K, v: Partial<Draft[K]> | Draft[K]) => {
     const part = typeof v === 'object' && !Array.isArray(v) && v !== null;

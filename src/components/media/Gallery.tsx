@@ -98,6 +98,18 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
   // Captions differ in length: whether this picture's one fits is looked at again for each.
   useIsoLayoutEffect(() => { if (index !== null) measure(); }, [index, measure]);
 
+  // A picture that scrolls takes the keyboard focus, to be scrolled with the keys. When ← or →
+  // is pressed on it, it leaves the view and can hold no focus there (inert): the focus would
+  // fall out of the viewer, and the keys with it. It goes along instead: to the next picture
+  // if that one scrolls too, else to the viewer itself.
+  const followFocus = useRef(false);
+  useEffect(() => {
+    if (index === null) { followFocus.current = false; return; }
+    if (!followFocus.current) return;
+    const figure = trackRef.current?.children[single ? 0 : index];
+    (figure instanceof HTMLElement && figure.hasAttribute('tabindex') ? figure : dialogRef.current)?.focus({ preventScroll: true });
+  }, [index, scrolls, single]);
+
   // While the visitor has zoomed in, the browser moves around the image and the swipes rest.
   useEffect(() => {
     const vv = window.visualViewport;
@@ -218,10 +230,14 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
         aria-label={`${label} — image viewer`}
         className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-ivory backdrop:bg-transparent"
         style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+        tabIndex={-1}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowRight') { e.preventDefault(); goTo(indexRef.current + 1); }
-          if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(indexRef.current - 1); }
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+          e.preventDefault();
+          if (trackRef.current?.contains(document.activeElement)) followFocus.current = true;
+          goTo(indexRef.current + (e.key === 'ArrowRight' ? 1 : -1));
         }}
+        onFocus={(e) => { if ((e.target as HTMLElement).closest('button')) followFocus.current = false; }}
       >
         <div ref={scrimRef} aria-hidden="true" className="absolute inset-0 bg-onyx" />
         {current && index !== null ? (
@@ -276,7 +292,8 @@ export function Gallery({ items, label, single = false, aspect = '16 / 10', para
               <button type="button" onClick={() => goTo(index - 1)} aria-disabled={index === 0} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <Icon as={ArrowLeft} size={20} /> <span className="t-small">Previous</span>
               </button>
-              <p className="t-caption text-platinum hidden sm:block">Swipe or use the arrow keys · swipe down to close</p>
+              {/* Where the picture scrolls, a touch moves the picture and swipes rest: the line would promise what is off. */}
+              {scrolls ? null : <p className="t-caption text-platinum hidden sm:block">Swipe or use the arrow keys · swipe down to close</p>}
               <button type="button" onClick={() => goTo(index + 1)} aria-disabled={index === items.length - 1} className="inline-flex min-h-11 items-center gap-2 px-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-40">
                 <span className="t-small">Next</span> <Icon as={ArrowRight} size={20} />
               </button>

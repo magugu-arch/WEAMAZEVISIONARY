@@ -373,7 +373,37 @@ test('a page that cannot load says so to everyone: its message takes the focus a
   await expect(page).toHaveTitle('This page could not load | WeAmaze Visionary');
   await page.waitForTimeout(500); // nothing that arrives late takes the title back
   await expect(page).toHaveTitle('This page could not load | WeAmaze Visionary');
+  // Back, the connection still down: the page that did load is under its own title again.
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible();
+  await expect(page).toHaveTitle(/^Privacy/);
   await context.setOffline(false);
+  await page.waitForTimeout(500);
+  await expect(page).toHaveTitle(/^Privacy/);
+});
+
+test('the message for a page that could not load keeps the title when the page\'s name arrives late', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // The part of the site that names pages is slow to arrive: it is held back until the message is up.
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  let asked = 0;
+  await page.route(/\/assets\/seo-[^/]+\.js$/, async (route) => { asked++; await held; await route.continue(); });
+  await page.goto('/privacy', { waitUntil: 'load' });
+  // The Studio page's own code is lost on the way, and the address does not answer either.
+  await page.route(/\/assets\/StudioPage-[^/]+\.js$/, (route) => route.abort());
+  await page.route('**/studio', (route) => (route.request().method() === 'HEAD' ? route.abort() : route.continue()));
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Studio' }).click();
+  const message = page.getByRole('heading', { level: 1, name: 'This page could not load. Your connection may have dropped.' });
+  await expect(message).toBeFocused({ timeout: 20_000 });
+  await expect(page).toHaveTitle('This page could not load | WeAmaze Visionary');
+  expect(asked).toBeGreaterThan(0); // the name of the Studio page was asked for, and is still on its way
+  const arrived = page.waitForResponse(/\/assets\/seo-[^/]+\.js$/);
+  release();
+  await arrived;
+  await page.waitForTimeout(500);
+  await expect(page).toHaveTitle('This page could not load | WeAmaze Visionary');
+  await expect(message).toBeFocused();
 });
 
 test('Enter on the Services link of the page already open leaves the keyboard on the Services button', async ({ page }) => {

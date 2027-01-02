@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Header } from '@/components/navigation/Header';
@@ -26,6 +26,18 @@ export function Layout() {
   const overlay = OVERLAY_ROUTES.has(location.pathname);
   const [announcement, setAnnouncement] = useState('');
   const [openedOn] = useState(() => notedOpening() ?? { path: location.pathname, hash: location.hash });
+
+  // A closed section (a film's script, a transcript) cannot be opened on paper: each is opened
+  // for the sheet and closed again after it. Browsers that can print a closed section's
+  // content do so by the style sheet alone (globals.css, print block).
+  useEffect(() => {
+    let shut: HTMLDetailsElement[] = [];
+    const before = () => { shut = [...document.querySelectorAll<HTMLDetailsElement>('details:not([open])')]; for (const d of shut) d.open = true; };
+    const after = () => { for (const d of shut) d.open = false; shut = []; };
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, []);
 
   return (
     <>

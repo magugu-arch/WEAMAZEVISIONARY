@@ -22,8 +22,12 @@ export function cacheControl(path: string): string {
   return 'public, max-age=604800, stale-while-revalidate=86400';
 }
 
-/** Files the build leaves beside the pages for the server and the build tools, not for visitors. */
-const INTERNAL = new Set(['redirects.json']);
+/**
+ * Files the build leaves beside the pages for the server and the build tools, not for visitors.
+ * The "not found" page is one: it is the answer to an address that does not exist, with status
+ * 404, and has no address of its own.
+ */
+const INTERNAL = new Set(['redirects.json', '404.html']);
 
 /**
  * The file an address means, or null when there is none (the caller answers with the "not
@@ -45,6 +49,14 @@ export function resolveFile(root: string, urlPath: string): string | null {
 /** One address for one page: "/work/index.html" is "/work", and "/index.html" is "/". */
 export function withoutIndexFile(pathname: string): string {
   return pathname.endsWith('/index.html') ? pathname.slice(0, -'/index.html'.length) || '/' : pathname;
+}
+
+/**
+ * Where a moved address is sent. A visitor on "www." goes to the site's own domain in the same
+ * hop. An entry of the redirect register that names another website is left as it is.
+ */
+export function movedTo(target: string, search: string, siteOrigin: string | null): string {
+  return `${siteOrigin && target.startsWith('/') ? siteOrigin : ''}${target}${search}`;
 }
 
 /** Changes when the file does. Each encoding of a file has its own, as each is a different run of bytes. */

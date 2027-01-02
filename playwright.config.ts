@@ -18,6 +18,7 @@ export default defineConfig({
       PORT: String(PORT),
       HOST: '127.0.0.1',
       NODE_ENV: 'test',
+      PUBLIC_SITE_URL: 'https://weamazevisionary.com', // the address the tests expect, whatever the shell has set
       BOOKING_PROVIDER: 'mock',
       LEAD_STORE_DIR: 'test-results/data',
       RATE_LIMIT_MAX: '200',

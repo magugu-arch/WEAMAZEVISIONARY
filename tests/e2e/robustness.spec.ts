@@ -37,7 +37,7 @@ test('hostile requests get clean refusals, never a server error', async ({ reque
   const cross = await request.post(`${origin}/api/enquiries`, { headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, data: '{}' });
   expect(cross.status()).toBe(403);
   // The build's own records, a second address for a page, and the "not found" page under a name of its own.
-  for (const path of ['/.env', '/data/dev', '/server/node.js', '/package.json', '/%2e%2e/%2e%2e/etc/passwd', '/.vite/manifest.json', '/redirects.json', '/index', '/work/index', '/404', '/work%2f', '/downloads/weamaze-visionary']) {
+  for (const path of ['/.env', '/data/dev', '/server/node.js', '/package.json', '/%2e%2e/%2e%2e/etc/passwd', '/.vite/manifest.json', '/redirects.json', '/index', '/work/index', '/404', '/404.html', '/work%2f', '/downloads/weamaze-visionary']) {
     expect((await request.get(`${origin}${path}`)).status(), path).toBe(404);
   }
   const trace = await request.fetch(`${origin}/api/enquiries`, { method: 'TRACE' });

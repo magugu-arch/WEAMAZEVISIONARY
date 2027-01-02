@@ -322,6 +322,15 @@ test('Back from the confirmation opens the first step at its top, not where the 
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   const header = (await page.locator('header').first().boundingBox())!;
   expect((await heading.boundingBox())!.y).toBeGreaterThan(header.y + header.height); // in view, not under the header
+  // Each further Back is the address of an earlier step, left further down: the same holds there.
+  for (const step of ['contact', 'timing']) {
+    await page.goBack();
+    await expect(page).toHaveURL(/step=intent/);
+    await expect(heading).toBeFocused();
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.scrollY), step).toBe(0);
+    expect((await heading.boundingBox())!.y, step).toBeGreaterThan(header.y + header.height);
+  }
 });
 
 test('a long link in an answer wraps on a small phone: the review and its Send button stay on the screen', async ({ page }) => {

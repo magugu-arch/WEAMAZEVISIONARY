@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { cacheControl, etagOf, notModified, parseRange, rangeStillValid, resolveFile, withoutIndexFile } from '@server/lib/staticFiles';
+import { afterAll, describe, expect, it } from 'vitest';
+import { cacheControl, etagOf, movedTo, notModified, parseRange, rangeStillValid, resolveFile, withoutIndexFile } from '@server/lib/staticFiles';
 
 /** A small built site: two pages, a named script, a record for the server, and a tool's own folder. */
 const root = mkdtempSync(join(tmpdir(), 'wv-static-'));
@@ -14,6 +14,7 @@ for (const [path, text] of Object.entries({
   writeFileSync(join(root, path), text);
 }
 const served = (path: string) => resolveFile(root, path)?.slice(root.length + 1) ?? 'not found';
+afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe('which file an address means', () => {
   it('serves a page from its folder and a file by its name', () => {
@@ -25,10 +26,17 @@ describe('which file an address means', () => {
   });
 
   it('has no second address for a page', () => {
-    for (const path of ['/index', '/work/index', '/404', '/downloads/site', '/assets', '/work%2f', '/work%2Findex.html']) expect(served(path), path).toBe('not found');
+    for (const path of ['/index', '/work/index', '/404', '/404.html', '/downloads/site', '/assets', '/work%2f', '/work%2Findex.html']) expect(served(path), path).toBe('not found');
     expect(withoutIndexFile('/index.html')).toBe('/');
     expect(withoutIndexFile('/work/index.html')).toBe('/work');
     expect(withoutIndexFile('/work/index.htmlx')).toBe('/work/index.htmlx');
+  });
+
+  it('sends "www." to the site\'s own domain in the same hop, and leaves another website\'s address whole', () => {
+    expect(movedTo('/work', '?a=1', null)).toBe('/work?a=1');
+    expect(movedTo('/work', '?a=1', 'https://weamazevisionary.com')).toBe('https://weamazevisionary.com/work?a=1');
+    expect(movedTo('https://example.org/x', '', null)).toBe('https://example.org/x');
+    expect(movedTo('https://example.org/x', '', 'https://weamazevisionary.com')).toBe('https://example.org/x');
   });
 
   it('keeps the build\'s own records and anything that begins with a dot to itself', () => {
@@ -100,5 +108,12 @@ describe('the part of a film that is asked for', () => {
 
   it('sends the whole file when the header is not one plain range', () => {
     for (const value of [undefined, '', 'bytes=-', 'bytes=0-1,5-6', 'items=0-5', 'bytes=5-2', 'bytes=a-b', 'bytes 0-5']) expect(parseRange(value, 1000), String(value)).toBeNull();
+  });
+});
+
+describe('what is copied into the site as it is', () => {
+  it('holds no note for the studio: everything in public/ can be opened by any visitor', () => {
+    const notes = (readdirSync(join(__dirname, '../../public'), { recursive: true }) as string[]).filter((f) => /\.(md|markdown|log|bak|orig|map)$|(^|\/)\./i.test(f));
+    expect(notes).toEqual([]);
   });
 });

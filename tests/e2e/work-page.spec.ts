@@ -117,11 +117,26 @@ test('with a contrast theme the chosen filter can still be told from the others'
     const page = await ctx.newPage();
     await page.goto('/work', { waitUntil: 'load' });
     const filters = page.getByRole('group', { name: /Filter/ });
-    const look = (pressed: boolean) => filters.locator(`button[aria-pressed="${pressed}"]`).first().evaluate((b) => { const s = getComputedStyle(b); return `${s.backgroundColor} ${s.color}`; });
-    expect(await look(true), colorScheme).not.toBe(await look(false));
+    // The theme's own colours for "selected", as this browser gives them. The site's fills are taken
+    // away by the theme, so only these can tell the chosen filter from the others.
+    const selected = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.cssText = 'forced-color-adjust:none;background:Highlight;color:HighlightText';
+      const s = getComputedStyle(probe);
+      const colours = `${s.backgroundColor} ${s.color}`;
+      probe.remove();
+      return colours;
+    });
+    const look = (pressed: boolean) => filters.locator(`button[aria-pressed="${pressed}"]`).first().evaluate((b) => { const s = getComputedStyle(b); return `${s.forcedColorAdjust}: ${s.backgroundColor} ${s.color}`; });
+    expect(await look(true), colorScheme).toBe(`none: ${selected}`);
+    expect(await look(false), colorScheme).toMatch(/^auto: /);
     await filters.getByRole('button').nth(1).click();
     await expect(filters.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
-    expect(await filters.getByRole('button').nth(1).evaluate((b) => getComputedStyle(b).backgroundColor), colorScheme).not.toBe(await filters.getByRole('button').first().evaluate((b) => getComputedStyle(b).backgroundColor));
+    await expect.poll(() => look(true), { message: colorScheme }).toBe(`none: ${selected}`); // once its colours have settled
+    // The one chosen until now has given the colours back.
+    await expect(filters.getByRole('button').first()).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => filters.getByRole('button').first().evaluate((b) => { const s = getComputedStyle(b); return `${s.forcedColorAdjust}: ${s.backgroundColor} ${s.color}`; }), { message: colorScheme }).toBe(await look(false));
+    expect(await look(false), colorScheme).not.toBe(`auto: ${selected}`);
     await ctx.close();
   }
 });

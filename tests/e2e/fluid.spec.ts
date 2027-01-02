@@ -259,6 +259,51 @@ test('in a very low window the viewer still shows the picture, and its caption i
   }
 });
 
+test('in a very low window the arrow keys go on working from the picture that has the focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto('/work/paul-mnisi-the-culture-connector', { waitUntil: 'load' });
+  await page.getByRole('button', { name: /^Open image 1 of 6/ }).evaluate((b: HTMLElement) => b.click());
+  const viewer = page.getByRole('dialog');
+  const shown = viewer.locator('figure:not([inert])');
+  await expect(viewer.getByText('Image 1 of 6')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(viewer.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Tab'); // to the picture, which is scrolled with the keys
+  await expect(shown).toBeFocused();
+  for (const n of [2, 3, 4]) {
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer.getByText(`Image ${n} of 6`)).toBeVisible();
+    // The picture that had the focus has left the view. The focus went along to the one now shown.
+    await expect(shown).toBeFocused();
+    await expect(shown.locator('img')).toHaveAttribute('src', /.+/);
+  }
+  await page.keyboard.press('ArrowLeft');
+  await expect(viewer.getByText('Image 3 of 6')).toBeVisible();
+  await expect(shown).toBeFocused();
+  // The window is made large again: nothing scrolls now, and the keys stay with the viewer.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(shown).not.toHaveAttribute('tabindex');
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('DIALOG');
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.getByText('Image 4 of 6')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Open image 1 of 6/ })).toBeFocused();
+});
+
+test('the viewer promises swipes only where a touch swipes: not where it moves the picture', async ({ page }) => {
+  const hint = page.getByRole('dialog').getByText(/Swipe or use the arrow keys/);
+  for (const [height, swipes] of [[800, true], [280, false]] as const) {
+    await page.setViewportSize({ width: 640, height });
+    await page.goto('/work/paul-mnisi-the-culture-connector', { waitUntil: 'load' });
+    await page.getByRole('button', { name: /^Open image 1 of 6/ }).evaluate((b: HTMLElement) => b.click());
+    const shown = page.getByRole('dialog').locator('figure:not([inert])');
+    await expect(page.getByRole('dialog').getByText('Image 1 of 6')).toBeVisible();
+    if (swipes) { await expect(shown).not.toHaveAttribute('tabindex'); await expect(hint).toBeVisible(); }
+    else { await expect(shown).toHaveAttribute('tabindex', '0'); await expect(hint).toHaveCount(0); }
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Next' })).toBeVisible();
+  }
+});
+
 test('at ordinary sizes the viewer is as it was: the whole caption under the picture, nothing to scroll', async ({ page }) => {
   for (const [width, height] of [[1280, 800], [390, 844], [844, 390], [568, 320]] as const) {
     await page.setViewportSize({ width, height });

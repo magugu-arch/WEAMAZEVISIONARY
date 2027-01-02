@@ -97,6 +97,10 @@ const SCRIPT = `(function(){
   });
   var h=d.querySelector('[data-sa-header]');
   if(h){var on=function(){h.setAttribute('data-scrolled',String(w.scrollY>8));};on();w.addEventListener('scroll',on,{passive:true});}
+  // A closed chapter cannot be opened on paper: each is opened for the sheet and closed again after it.
+  var shut=[];
+  w.addEventListener('beforeprint',function(){shut=[].slice.call(d.querySelectorAll('details:not([open])'));shut.forEach(function(x){x.open=true;});});
+  w.addEventListener('afterprint',function(){shut.forEach(function(x){x.open=false;});shut=[];});
 })();`;
 
 const EXTRA_CSS = `

@@ -185,8 +185,8 @@ const fx = micro.vb[0] + micro.vb[2] / 2 - side / 2, fy = micro.vb[1] + micro.vb
 writeFileSync(join(outDir, 'favicon.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r(fx)} ${r(fy)} ${r(side)} ${r(side)}"><style>path{fill:${C.onyx}}@media (prefers-color-scheme:dark){path{fill:${C.gold}}}</style>${micro.list.map((p) => `<path d="${p.d}"/>`).join('')}</svg>\n`);
 
-// Provenance record
-writeFileSync(join(outDir, 'PROVENANCE.md'), `# Brand artwork provenance\n\nExtracted ${new Date().toISOString().slice(0, 10)} by \`scripts/extract-brand-vectors.mjs\` from the vector pages of\n\`WeAmaze_Visionary_Corporate_Identity_Manual_v1.0.pdf\` (pages 7, 9, 12, 25).\nPath data is byte-identical to the manual. Only the viewBox was set to the artwork bounds,\nand colours were assigned per CI §05/§08/§10. Replace with the \`02_LOGO_SYSTEM\` masters when\nthey are supplied. Clear space (X = one quarter of the monogram height) is applied in layout,\nnot baked into these files.\n`);
+// Provenance record. Kept with the guides, not in public/: it is a note for the studio, not a file of the website.
+writeFileSync(join(root, 'docs/BRAND_ARTWORK_PROVENANCE.md'), `# Brand artwork provenance\n\nExtracted ${new Date().toISOString().slice(0, 10)} by \`scripts/extract-brand-vectors.mjs\` from the vector pages of\n\`WeAmaze_Visionary_Corporate_Identity_Manual_v1.0.pdf\` (pages 7, 9, 12, 25).\nPath data is byte-identical to the manual. Only the viewBox was set to the artwork bounds,\nand colours were assigned per CI §05/§08/§10. Replace with the \`02_LOGO_SYSTEM\` masters when\nthey are supplied. Clear space (X = one quarter of the monogram height) is applied in layout,\nnot baked into these files.\n`);
 
 rmSync(work, { recursive: true, force: true });
 console.log('Icon grid box (pt):', r(iconBox));

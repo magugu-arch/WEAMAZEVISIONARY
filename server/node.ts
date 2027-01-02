@@ -17,7 +17,7 @@ import { log } from './lib/log';
 import { regionRole, routeApi } from './lib/region';
 import { BodyTooLarge, clientIp, sendResponse, toRequest } from './lib/nodeAdapter';
 import { isSelfContainedDownload, securityHeaders, withoutSitePolicy } from './lib/security';
-import { COMPRESSIBLE, TYPES, cacheControl, etagOf, notModified, parseRange, rangeStillValid, resolveFile, withoutIndexFile } from './lib/staticFiles';
+import { COMPRESSIBLE, TYPES, cacheControl, etagOf, movedTo, notModified, parseRange, rangeStillValid, resolveFile, withoutIndexFile } from './lib/staticFiles';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 // Take the site mode from the build when the host does not set it (server/lib/buildInfo.ts).
@@ -99,7 +99,7 @@ const server = createServer(async (req, res) => {
     const moved = redirects[tidy] ?? (tidy.length > 1 && tidy.endsWith('/') ? tidy.replace(/\/+$/, '') : tidy !== url.pathname ? tidy : null);
     const www = String(req.headers.host ?? '').toLowerCase() === `www.${site.host}`;
     if (moved || www) {
-      res.writeHead(301, { ...baseHeaders, location: `${www ? site.origin : ''}${moved ?? url.pathname}${url.search}`, 'cache-control': 'public, max-age=3600' });
+      res.writeHead(301, { ...baseHeaders, location: movedTo(moved ?? url.pathname, url.search, www ? site.origin : null), 'cache-control': 'public, max-age=3600' });
       return res.end();
     }
     const found = resolveFile(ROOT, url.pathname);

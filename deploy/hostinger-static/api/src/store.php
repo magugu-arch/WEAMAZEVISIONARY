@@ -78,12 +78,13 @@ function wv_secret(string $dir): string
 function wv_rate_check(string $dir, string $key, int $max, int $window): array
 {
     $now = time();
-    // Spent fingerprints go first, so none outlives its window by more than the time to the next request.
+    // Spent fingerprints go first, so none outlives its window for long.
     wv_rate_sweep($dir, $now);
     $file = $dir . '/ratelimit/' . substr(hash_hmac('sha256', $key, wv_secret($dir)), 0, 32) . '.json';
     $fh = false;
-    // The sweep of another request may delete the file between opening and locking it: a count
-    // written to a deleted file would be lost, so the file is opened again until it is the one on disk.
+    // The sweep of another request may delete a spent file between opening and locking it: a
+    // count written to a deleted file would be lost, so the file is opened again until it is
+    // the one on disk. A new file is never taken away (see the sweep), so a second try is enough.
     for ($try = 0; $try < 4; $try++) {
         $fh = @fopen($file, 'c+');
         if ($fh === false) return ['allowed' => true, 'retryAfter' => 1];
@@ -116,28 +117,61 @@ function wv_rate_check(string $dir, string $key, int $max, int $window): array
     return ['allowed' => $bucket['count'] <= $max, 'retryAfter' => max(1, (int) $bucket['resetAt'] - $now)];
 }
 
+/** Seconds between two sweeps. A sweep opens every fingerprint, so it is not done for every request. */
+const WV_SWEEP_EVERY = 30;
+/** Seconds after which a fingerprint file that holds nothing readable is taken for abandoned. */
+const WV_SWEEP_EMPTY_AFTER = 60;
+
 /**
  * Deletes every fingerprint whose time window has passed. Called on each request to the form
- * handler that counts or may send (an enquiry, a visit to Book a call, the health check), so
- * a fingerprint is gone at the first of those after its window: ten minutes for a visitor.
- * A file another request is using at this moment is left for the next sweep.
+ * handler that counts or may send (an enquiry, a visit to Book a call, the health check), and
+ * done at most once in half a minute: a fingerprint is gone at the first of those requests
+ * that comes half a minute or more after the sweep before it, so within half a minute of its
+ * window's end on a site with visitors (the window is ten minutes for a visitor).
  */
 function wv_rate_sweep(string $dir, int $now): void
 {
+    $mark = $dir . '/ratelimit/.swept';
+    clearstatcache(true, $mark);
+    $last = @filemtime($mark);
+    if (is_int($last) && $last <= $now && $now - $last < WV_SWEEP_EVERY) return;
+    @touch($mark, $now);
     foreach ((array) @glob($dir . '/ratelimit/*.json') as $f) {
-        if (!is_string($f)) continue;
+        if (!is_string($f) || !is_file($f)) continue;
         $fh = @fopen($f, 'r');
         if ($fh === false) continue;
         try {
-            if (!flock($fh, LOCK_EX | LOCK_NB)) continue;
-            $bucket = json_decode((string) stream_get_contents($fh), true);
-            // Unreadable or empty: a request that has just created it has the lock, so this one is stale.
-            $spent = !is_array($bucket) || !isset($bucket['resetAt']) || (int) $bucket['resetAt'] <= $now;
-            if ($spent) @unlink($f);
-            flock($fh, LOCK_UN);
+            wv_rate_sweep_file($f, $fh, $now);
         } finally {
             fclose($fh);
         }
+    }
+}
+
+/**
+ * One fingerprint file, already opened as $fh: deleted if its window has passed. A file
+ * another request is using at this moment is left for the next sweep.
+ */
+function wv_rate_sweep_file(string $f, $fh, int $now): void
+{
+    if (!flock($fh, LOCK_EX | LOCK_NB)) return;
+    try {
+        // Between opening the file and locking it, another request may have deleted it and a
+        // third made a new one under the same name. Only the file that is on disk under this
+        // name is read and deleted: while it is locked here nobody else can replace it.
+        clearstatcache(true, $f);
+        $open = @fstat($fh);
+        if (!is_array($open) || $open['ino'] !== @fileinode($f)) return;
+        $raw = @stream_get_contents($fh);
+        $bucket = is_string($raw) && $raw !== '' ? json_decode($raw, true) : null;
+        // Nothing readable in it: it may be the new file of a request that has opened it and
+        // not locked it yet, so it is left alone unless it has been lying there for a while.
+        $spent = is_array($bucket) && isset($bucket['resetAt'])
+            ? (int) $bucket['resetAt'] <= $now
+            : (int) $open['mtime'] < $now - WV_SWEEP_EMPTY_AFTER;
+        if ($spent) @unlink($f);
+    } finally {
+        flock($fh, LOCK_UN);
     }
 }
 

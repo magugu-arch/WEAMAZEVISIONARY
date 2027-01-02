@@ -247,3 +247,28 @@ test('offline edition: every service and article is a heading, in order, and Stu
   await expect(page.getByLabel('Your request')).toHaveAccessibleDescription(/Up to 4,000 characters\.$/);
   await ctx.close();
 });
+
+test('offline edition: on paper every chapter is printed, with scripts on or off', async ({ browser }) => {
+  for (const js of [false, true]) {
+    const ctx = await browser.newContext({ javaScriptEnabled: js, viewport: { width: 794, height: 1123 } });
+    const page = await ctx.newPage();
+    await page.goto(FILE, { waitUntil: 'load' });
+    const chapters = page.locator('details');
+    expect(await chapters.count()).toBeGreaterThan(10);
+    /** For each chapter: is it open, and can what it holds be seen. */
+    const state = () => chapters.evaluateAll((all) => all.map((d) => [(d as HTMLDetailsElement).open, [...d.children].filter((c) => c.tagName !== 'SUMMARY').every((c) => c.checkVisibility())]));
+    const onScreen = await state();
+    expect(onScreen.filter(([open, seen]) => !open && !seen).length, `scripts ${js}`).toBeGreaterThan(10); // closed on screen
+    await page.emulateMedia({ media: 'print' });
+    expect((await state()).filter(([, seen]) => !seen), `scripts ${js}`).toEqual([]);
+    await page.emulateMedia({ media: 'screen' });
+    await expect.poll(state, { message: `scripts ${js}` }).toEqual(onScreen); // they close again, at the pace they close on screen
+    if (js) { // browsers that cannot print a closed chapter have it opened for the sheet, and closed again after it
+      await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+      expect((await state()).filter(([open]) => !open)).toEqual([]);
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await expect.poll(state).toEqual(onScreen);
+    }
+    await ctx.close();
+  }
+});

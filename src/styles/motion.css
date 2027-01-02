@@ -16,7 +16,8 @@
   .wv-spring { transition-duration: var(--wv-fade-duration) !important; transition-timing-function: linear !important; }
   .motion-safe-only { display: none !important; }
 }
-@media (prefers-reduced-transparency: reduce) {
+/* On a screen only: on paper the header's ink is dark, and an Onyx ground under it would print black on black. */
+@media screen and (prefers-reduced-transparency: reduce) {
   .wv-glass { background: var(--color-onyx) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 }
 @supports not (transition-timing-function: linear(0, 1)) {

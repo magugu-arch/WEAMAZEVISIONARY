@@ -13,8 +13,14 @@ type State = { error: Error | null; recovering: boolean };
 function Problem({ missing }: { missing: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    document.title = `${missing ? 'This page could not load' : 'Something went wrong'} | WeAmaze Visionary`;
+    const before = document.title;
+    const own = `${missing ? 'This page could not load' : 'Something went wrong'} | WeAmaze Visionary`;
+    document.title = own;
     heading.current?.focus({ preventScroll: true });
+    // Leaving the message gives the title back. The page that follows names itself a moment
+    // later (Arrival); when that part of the site cannot be fetched either, as on Back to the
+    // page before while the connection is still down, that page keeps the title it had.
+    return () => { if (document.title === own) document.title = before; };
   }, [missing]);
   return (
     <div className="wv-container py-32" data-route-problem="">
